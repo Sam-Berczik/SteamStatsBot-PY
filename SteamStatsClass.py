@@ -107,34 +107,39 @@ class SteamStatsCall:
 
 
 
-        for i in range(len(self.in_arr)):
+        for i in range(len(self.in_arr)):          # Repeats for every account being currently looked at
 
-            data_array = []
-            for game in json_arr[i]["response"]["games"]:
+            data_array = []                                  # Creates an array that has a list of all the games in the account
+            for game in json_arr[i]["response"]["games"]:    
                 data_array.append(game["appid"])
-            account_appid_arrs.append(data_array)
+
+            account_appid_arrs.append(data_array)        # Appends the new array to the account_appid_arrs that stores all the lists of appids for each account
+
 
             data_dict = {}
-            for game in json_arr[i]["response"]["games"]:
-                data_dict[game["appid"]] = game["playtime_forever"]
-            account_playtime_dicts.append(data_dict)
+            for game in json_arr[i]["response"]["games"]:                # Creates a dictionary that maps appid's to playtime for that account, i.e. creates a dictionary where you     
+                data_dict[game["appid"]] = game["playtime_forever"]      # where you can input an appid and get the account's playtime in that game for every game the account has
 
-        for i in range(len(account_appid_arrs[0])):
-            curr_id = account_appid_arrs[0][i]
+            account_playtime_dicts.append(data_dict)     # Appends the new dictionary to the account_playtime_dicts that stores all the appid - playtime dicitonarys for each account in the call
 
-            checkNum = 1
 
-            for acc in range(1, len(account_appid_arrs)):
-                check = False
-
-                id = 0
-                while ((id < len(account_appid_arrs[acc])) and (check == False)):
-                    if account_appid_arrs[acc][id] == curr_id: check = True
-                    id += 1
-            
-                if check == True: checkNum += 1 
-            
-            if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)
+        
+        for i in range(len(account_appid_arrs[0])):                                 # This for loop fills common_game_id with appid's of games that all of the accounts have
+            curr_id = account_appid_arrs[0][i]                                      # The loop iterates through all of the games in the first account_appid_arrs array, i.e. 
+#                                                                                   # the games that the first account owns. It then goes through each account's list of appids 
+            checkNum = 1                                                            # and checks for curr_id. If it finds curr_id in that account's appid list, then 1 is added to checkNum
+#                                                                                   # If checkNum is equal to the number of accounts in the call, i.e. curr_id was found in all of the accounts,
+            for acc in range(1, len(account_appid_arrs)):                           # then curr_id is added to common_game_id
+                check = False                                                       #
+#                                                                                   #
+                id = 0                                                              #
+                while ((id < len(account_appid_arrs[acc])) and (check == False)):   #
+                    if account_appid_arrs[acc][id] == curr_id: check = True         #
+                    id += 1                                                         #
+#                                                                                   #
+                if check == True: checkNum += 1                                     #
+#                                                                                   #
+            if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)  #
 
         output_array = []
         
