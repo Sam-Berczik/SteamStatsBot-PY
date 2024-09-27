@@ -110,8 +110,8 @@ class SteamStatsCall:
         for i in range(len(self.in_arr)):          # Repeats for every account being currently looked at
 
             data_array = []                                  # Creates an array that has a list of all the games in the account
-            for game in json_arr[i]["response"]["games"]:    
-                data_array.append(game["appid"])
+            for game in json_arr[i]["response"]["games"]:    #
+                data_array.append(game["appid"])             #
 
             account_appid_arrs.append(data_array)        # Appends the new array to the account_appid_arrs that stores all the lists of appids for each account
 
@@ -143,19 +143,19 @@ class SteamStatsCall:
 
         output_array = []
         
-        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)
+        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)   # Sets rows to then number of games that the accounts have in common, 
+#                                                                        # Sets cols to the number of accounts
 
+        for i in range(rows):                  # Fills the output_array with zeros in all the slots that will be used
+                col = []                       #
+                for j in range(cols):          #
+                    col.append(0)              #
+                output_array.append(col)       #
 
-        for i in range(rows):
-                col = []
-                for j in range(cols):
-                    col.append(0)
-                output_array.append(col)
+        output_array[0][0] = ""     # Top left slot filled with empty string 
 
-        output_array[0][0] = ""
-
-        for i in range(1, cols):
-            output_array[0][i] = self.in_arr[i - 1][1]
+        for i in range(1, cols):                         # 
+            output_array[0][i] = self.in_arr[i - 1][1]   #
 
 
         for i in range(1, rows):
