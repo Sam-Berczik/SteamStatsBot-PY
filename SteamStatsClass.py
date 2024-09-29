@@ -101,9 +101,9 @@ class SteamStatsCall:
 
 
 
-        common_game_id = []             # Empty Arrays for futre use
-        account_appid_arrs = []         #
-        account_playtime_dicts = []     #
+        common_game_id = []             # Will hold list of appids corresponding to games that all the accounts have.
+        account_appid_arrs = []         # Will hold list of lists of games each individual account has. 
+        account_playtime_dicts = []     # Will hold list of dictionaries maping appid to playtime for each individual account.
 
 
 
@@ -141,10 +141,10 @@ class SteamStatsCall:
 #                                                                                   #
             if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)  #
 
-        output_array = []
+        output_array = []   # Creates array that will be filled with GbGC output
         
-        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)   # Sets rows to then number of games that the accounts have in common, 
-#                                                                        # Sets cols to the number of accounts
+        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)   # Sets rows to then number of games that the accounts have in common, plus a space for labels
+#                                                                        # Sets cols to the number of accounts, plus a space for labels
 
         for i in range(rows):                  # Fills the output_array with zeros in all the slots that will be used
                 col = []                       #
@@ -154,26 +154,26 @@ class SteamStatsCall:
 
         output_array[0][0] = ""     # Top left slot filled with empty string 
 
-        for i in range(1, cols):                         # 
+        for i in range(1, cols):                         # Fills 1st (top) row with account names
             output_array[0][i] = self.in_arr[i - 1][1]   #
 
 
-        for i in range(1, rows):
-                try:
-                    output_array[i][0] = SteamStatsCall.game_dict[common_game_id[i - 1]]
-
-                except:
-                    if common_game_id[i - 1] == 1818750: 
-                        output_array[i][0] = "Multiversus"
-                    else:
-                        output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])
-
-                
-                for acc in range(len(self.in_arr)):
-                    try:
-                        output_array[i][acc + 1] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60
-                    except:
-                        output_array[i][acc + 1] = "N/A"
+        for i in range(1, rows):                                                                                 # Repeats for all rows (i.e. the length of common_game_id). Starts at 1 becuase we already did the first row  
+                try:                                                                                             # above. Inserts name of game in first coloumn of row. Name inserstion in try-except structrue becuase of reasons
+                    output_array[i][0] = SteamStatsCall.game_dict[common_game_id[i - 1]]                         # explained on line 14. i - 1 is inputed into common_game_id beacuase we start at 1 to skip the top label row.
+#                                                                                                                #
+                except:                                                                                          # Multiversus is a common one to not be given by steam, if statement added to manually insert name
+                    if common_game_id[i - 1] == 1818750:                                                         #
+                        output_array[i][0] = "Multiversus"                                                       #
+                    else:                                                                                        #
+                        output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])                           # If appid is not found in game_dict, the id is added in the form "AppID : <appid>"
+#                                                                                                                #
+#                                                                                                                #                
+                for acc in range(len(self.in_arr)):                                                              # For loop runs through remaining columns of array (i.e. the columns under each account name)
+                    try:                                                                                         # inserts hour count that corresponds to the name of the game and the account.
+                        output_array[i][acc + 1] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60    #
+                    except:                                                                                      #
+                        output_array[i][acc + 1] = "N/A"                                                         #
         
 
 
