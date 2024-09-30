@@ -219,7 +219,7 @@ class SteamStatsCall:
                     col_string = col_string + "\n"
                 embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
 
-            self.page_arr.append(embedVar)
+            self.page_arr_over.append(embedVar)
         else:
             for pages in range(1, num_pages + 1):
 
@@ -244,47 +244,56 @@ class SteamStatsCall:
 
                     embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
                 
-                self.page_arr.append(embedVar)
+                self.page_arr_over.append(embedVar)
 
-    '''FIXME 
-        Test embed semi working, currently sending only game names and first account, need to:
+    def fillGameComparisonEmbeds(self):
+        barrier_string = "//---------------Game-By-Game-Comparison---------------//"
 
-        * Get it to send 2 accounts per page
-        - Figure out why col needs to go from 0 - 3 instead of 0 - 2
-        * Put labels in name section of the fields
-        * Add id footer
-        - Create all pages
-        - Get page switching functional
-        - Perpare for 1 account case
-        
-    ''' 
-    def createGameComparisonEmbeds(self):
-        barrier_string = "//-----------------Game-By-Game-Comparison-----------------//"
-
-        pprint.pprint(self.compare_arr)
 
         num_pages = 1
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
 
-        embedVar = discord.Embed(title="", description="", color=0x0099FF)
-        embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
-        embedVar.add_field(name=barrier_string, value="", inline=False)
+        if (len(self.in_arr) == 1):
+            embedVar = discord.Embed(title="", description="", color=0x0099FF)
+            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.add_field(name=barrier_string, value="", inline=False)  
 
-        for col in range(0, 3):
-            col_string = ""
-            for row in range(1, len(self.compare_arr)):
-                col_string = col_string + str(self.compare_arr[row][col])
-                col_string = col_string + "\n"
+            for col in range(0, 2):
+                col_string = ""
+                for row in range(1, len(self.compare_arr)):
+                    col_string = col_string + str(self.compare_arr[row][col])
+                    col_string = col_string + "\n"
+                
+                embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
             
-            embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
+            self.page_arr_GbGC.append(embedVar)
 
-        return embedVar
+        else: 
+            for pages in range(1, num_pages + 1):
+                embedVar = embedVar = discord.Embed(title="", description="", color=0x0099FF)
+                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.add_field(name=barrier_string, value="", inline=False)
+
+                # Creates lable coloumn field that should be on every page
+                col_string = ""
+                for row in range(1, len(self.compare_arr)):
+                    col_string = col_string + str(self.compare_arr[row][0])
+                    col_string = col_string + "\n"
+                embedVar.add_field(name=self.compare_arr[0][0], value=col_string, inline=True)
 
 
+                for col in range(pages, pages + 2):
+                    col_string = ""
+                    for row in range (1, len(self.compare_arr)):
+                        col_string = col_string + str(self.compare_arr[row][col])
+                        col_string = col_string + "\n"
+                    embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
+
+                self.page_arr_GbGC.append(embedVar)
 
 
     def updateCurrPage(self):
-        self.over_curr_page = self.page_arr[self.over_curr_page_num]
+        self.curr_pages = [self.page_arr_over[self.over_curr_page_num], self.page_arr_GbGC[self.over_curr_page_num]]
 
     #----------------------------------------------------------------------#
 
@@ -323,7 +332,7 @@ class SteamStatsCall:
         return(out_string)
 
     def overPageRight(self):
-        if self.over_curr_page_num < len(self.page_arr) - 1:
+        if self.over_curr_page_num < len(self.page_arr_over) - 1:
             self.over_curr_page_num = self.over_curr_page_num + 1
             self.updateCurrPage()
 
@@ -338,25 +347,21 @@ class SteamStatsCall:
         SteamStatsCall.next_footer_id += 1
 
         self.over_curr_page_num = 0
+        self.GbGC_curr_page_num = 0
 
-        self.page_arr = []
-        self.over_curr_page = 0
+        self.page_arr_over = []
+        self.page_arr_GbGC = []
 
         self.compare_char_num = 0
 
-        
+        self.curr_pages = []
 
         self.overview_arr = self.RunOverviewFetch()
         self.compare_arr = self.RunCompareFetch()
 
-        self.intial_embed = self.createInitialEmbed()
-
         self.fillOverviewEmbedArr()
+        self.fillGameComparisonEmbeds()
         self.updateCurrPage()
-
-        self.test_GbGC_embed = self.createGameComparisonEmbeds()
-
-        print(self.compare_char_num)
 
     #----------------------------------------------------------------------#
 
