@@ -37,52 +37,33 @@ async def on_message(message):
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
             
-            await message.channel.send("File generating...")              # Sends message to discord to verify that the name decoding worked
+            await message.channel.send("Generating...")              # Sends message to discord to verify that the name decoding worked
             
-            temp_call = SteamStatsCall(input_arr)                         # creates SteamStatsCall class with the name & id array from decodeNames 
+            try:
+                temp_call = SteamStatsCall(input_arr)                         # creates SteamStatsCall class with the name & id array from decodeNames 
 
-            call_arr.append(temp_call)                                    # adds the new class to the call_arr array
+                call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
-            o_msg = await message.channel.send(embed=call_arr[-1].over_curr_page)           # Sends the current page (should be first page) of the overview section
-            
-            await o_msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
-            await o_msg.add_reaction('➡️') 
+                msg = await message.channel.send(embeds = call_arr[-1].curr_pages)           # Sends the current page (should be first page) of the overview section
+                
+                await msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
+                await msg.add_reaction('➡️')
+            except:
+                await message.channel.send(content = "Error generating embeds, most likey casued by too many games in the game by game comparison section")
+
+            #g_msg = await message.channel.send(embed=call_arr[-1].test_GbGC_embed)
 
 # Page swtiching logic
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
 
     if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
-        
+        await reaction.message.clear_reactions()
+
         embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-        embed_id = int(embed_id[-1])                                             # ease of use
-        #FIXME: Currently only looks at the last character of the ID, so 
-        #       above 9 it breaks, since at 10 it would only see the 0 
-        #       and will start replacing the embed with call 0 when the page is
-        #       switched. Need to do different string manipulation to get the enitre number 
-        #       instead of just the last charchter
+        embed_id = embed_id.split()                                              # ease of use
+        embed_id = int(embed_id[-1])
 
-        '''NEW CODE CONCEPT: Want to add the game by game comparison part of this
-
-            New parts required:
-
-            - Create a variable amount of embeds for the GbGC depending on size to not overflow embed size limit
-
-            - change how page_arr works so that it is a 2d aray of embeds, where coloums are pages for arbatrary user amounts, 
-              and rows are the overview embed, followed by however many embeds needed for the GbGC
-
-            - Change the message sending stuff to send out the first column of embeds in ONE message
-
-            - change how the page switching works to update all embeds in the message on arrow click
-
-            Things to research:
-
-            - How to send multiple embeds in one message
-
-            - How to edit message to resend multiple embeds
-        
-        '''
-        
 
         if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
             call_arr[embed_id].overPageRight()
@@ -91,10 +72,9 @@ async def on_reaction_add(reaction, user):                                      
         if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
             call_arr[embed_id].overPageLeft()
 
-        await reaction.message.edit(embed=call_arr[embed_id].over_curr_page)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+        await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
         
-        #FIXME: Possiply move the clear_reactions to earlier in the process to avoid it being clicked twice by different people 
-        await reaction.message.clear_reactions()         
+                 
         await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
         await reaction.message.add_reaction('➡️')
 
