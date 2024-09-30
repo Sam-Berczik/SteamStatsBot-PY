@@ -249,9 +249,11 @@ class SteamStatsCall:
     '''FIXME 
         Test embed semi working, currently sending only game names and first account, need to:
 
-        - Get it to send 2 accounts per page
-        - Put labels in name section of the fields
-        - Add id footer
+        * Get it to send 2 accounts per page
+        - Figure out why col needs to go from 0 - 3 instead of 0 - 2
+        * Put labels in name section of the fields
+        * Add id footer
+        - Create all pages
         - Get page switching functional
         - Perpare for 1 account case
         
@@ -268,13 +270,13 @@ class SteamStatsCall:
         embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
         embedVar.add_field(name=barrier_string, value="", inline=False)
 
-        for col in range(0, 2):
+        for col in range(0, 3):
             col_string = ""
-            for row in range(len(self.compare_arr)):
+            for row in range(1, len(self.compare_arr)):
                 col_string = col_string + str(self.compare_arr[row][col])
                 col_string = col_string + "\n"
             
-            embedVar.add_field(name="", value=col_string, inline=True)
+            embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
 
         return embedVar
 
