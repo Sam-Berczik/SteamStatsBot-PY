@@ -1,6 +1,5 @@
 import requests
 import discord
-import pprint
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
@@ -102,81 +101,74 @@ class SteamStatsCall:
 
 
 
-        common_game_id = []             # Will hold list of appids corresponding to games that all the accounts have.
-        account_appid_arrs = []         # Will hold list of lists of games each individual account has. 
-        account_playtime_dicts = []     # Will hold list of dictionaries maping appid to playtime for each individual account.
+        common_game_id = []             # Empty Arrays for futre use
+        account_appid_arrs = []         #
+        account_playtime_dicts = []     #
 
 
 
-        for i in range(len(self.in_arr)):          # Repeats for every account being currently looked at
+        for i in range(len(self.in_arr)):
 
-            data_array = []                                  # Creates an array that has a list of all the games in the account
-            for game in json_arr[i]["response"]["games"]:    #
-                data_array.append(game["appid"])             #
-
-            account_appid_arrs.append(data_array)        # Appends the new array to the account_appid_arrs that stores all the lists of appids for each account
-
+            data_array = []
+            for game in json_arr[i]["response"]["games"]:
+                data_array.append(game["appid"])
+            account_appid_arrs.append(data_array)
 
             data_dict = {}
-            for game in json_arr[i]["response"]["games"]:                # Creates a dictionary that maps appid's to playtime for that account, i.e. creates a dictionary where you     
-                data_dict[game["appid"]] = game["playtime_forever"]      # where you can input an appid and get the account's playtime in that game for every game the account has
+            for game in json_arr[i]["response"]["games"]:
+                data_dict[game["appid"]] = game["playtime_forever"]
+            account_playtime_dicts.append(data_dict)
 
-            account_playtime_dicts.append(data_dict)     # Appends the new dictionary to the account_playtime_dicts that stores all the appid - playtime dicitonarys for each account in the call
+        for i in range(len(account_appid_arrs[0])):
+            curr_id = account_appid_arrs[0][i]
 
+            checkNum = 1
 
+            for acc in range(1, len(account_appid_arrs)):
+                check = False
+
+                id = 0
+                while ((id < len(account_appid_arrs[acc])) and (check == False)):
+                    if account_appid_arrs[acc][id] == curr_id: check = True
+                    id += 1
+            
+                if check == True: checkNum += 1 
+            
+            if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)
+
+        output_array = []
         
-        for i in range(len(account_appid_arrs[0])):                                 # This for loop fills common_game_id with appid's of games that all of the accounts have
-            curr_id = account_appid_arrs[0][i]                                      # The loop iterates through all of the games in the first account_appid_arrs array, i.e. 
-#                                                                                   # the games that the first account owns. It then goes through each account's list of appids 
-            checkNum = 1                                                            # and checks for curr_id. If it finds curr_id in that account's appid list, then 1 is added to checkNum
-#                                                                                   # If checkNum is equal to the number of accounts in the call, i.e. curr_id was found in all of the accounts,
-            for acc in range(1, len(account_appid_arrs)):                           # then curr_id is added to common_game_id
-                check = False                                                       #
-#                                                                                   #
-                id = 0                                                              #
-                while ((id < len(account_appid_arrs[acc])) and (check == False)):   #
-                    if account_appid_arrs[acc][id] == curr_id: check = True         #
-                    id += 1                                                         #
-#                                                                                   #
-                if check == True: checkNum += 1                                     #
-#                                                                                   #
-            if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)  #
-
-        output_array = []   # Creates array that will be filled with GbGC output
-        
-        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)   # Sets rows to then number of games that the accounts have in common, plus a space for labels
-#                                                                        # Sets cols to the number of accounts, plus a space for labels
-
-        for i in range(rows):                  # Fills the output_array with zeros in all the slots that will be used
-                col = []                       #
-                for j in range(cols):          #
-                    col.append(0)              #
-                output_array.append(col)       #
-
-        output_array[0][0] = "Game"     # Top left slot filled with empty string 
-
-        for i in range(1, cols):                         # Fills 1st (top) row with account names
-            output_array[0][i] = self.in_arr[i - 1][1]   #
+        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)
 
 
+        for i in range(rows):
+                col = []
+                for j in range(cols):
+                    col.append(0)
+                output_array.append(col)
 
-        for i in range(1, rows):                                                                                 # Repeats for all rows (i.e. the length of common_game_id). Starts at 1 becuase we already did the first row  
-                try:                                                                                             # above. Inserts name of game in first coloumn of row. Name inserstion in try-except structrue becuase of reasons
-                    output_array[i][0] = SteamStatsCall.game_dict[common_game_id[i - 1]]                         # explained on line 14. i - 1 is inputed into common_game_id beacuase we start at 1 to skip the top label row.
-#                                                                                                                #
-                except:                                                                                          # Multiversus is a common one to not be given by steam, if statement added to manually insert name
-                    if common_game_id[i - 1] == 1818750:                                                         #
-                        output_array[i][0] = "Multiversus"                                                       #
-                    else:                                                                                        #
-                        output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])                           # If appid is not found in game_dict, the id is added in the form "AppID : <appid>"
-#                                                                                                                #
-                self.compare_char_num = self.compare_char_num + len(output_array[i][0])                          #
-#                                                                                                                #                
-                for acc in range(len(self.in_arr)):                                                              # For loop runs through remaining columns of array (i.e. the columns under each account name)
-                    try:                                                                                         # inserts hour count that corresponds to the name of the game and the account.
-                        output_array[i][acc + 1] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60    #
-                    except:                                                                                      #
-                        output_array[i][acc + 1] = "N/A"                                                         #
+        output_array[0][0] = ""
+
+        for i in range(1, cols):
+            output_array[0][i] = self.in_arr[i - 1][1]
+
+
+        for i in range(1, rows):
+                try:
+                    output_array[i][0] = SteamStatsCall.game_dict[common_game_id[i - 1]]
+
+                except:
+                    if common_game_id[i - 1] == 1818750: 
+                        output_array[i][0] = "Multiversus"
+                    else:
+                        output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])
+
+                
+                for acc in range(len(self.in_arr)):
+                    try:
+                        output_array[i][acc + 1] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60
+                    except:
+                        output_array[i][acc + 1] = "N/A"
         
 
 
@@ -219,7 +211,7 @@ class SteamStatsCall:
                     col_string = col_string + "\n"
                 embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
 
-            self.page_arr_over.append(embedVar)
+            self.page_arr.append(embedVar)
         else:
             for pages in range(1, num_pages + 1):
 
@@ -234,9 +226,11 @@ class SteamStatsCall:
                     col_string = col_string + "\n"
                 embedVar.add_field(name=self.overview_arr[0][0], value=col_string, inline=True)
 
+                end_page = pages + 1
+
 
     
-                for col in range(pages, pages + 2):
+                for col in range(pages, end_page + 1):
                     col_string = ""
                     for row in range(1, len(self.overview_arr[0])):
                         col_string = col_string + str(self.overview_arr[col][row])
@@ -244,56 +238,19 @@ class SteamStatsCall:
 
                     embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
                 
-                self.page_arr_over.append(embedVar)
+                self.page_arr.append(embedVar)
 
-    def fillGameComparisonEmbeds(self):
-        barrier_string = "//---------------Game-By-Game-Comparison---------------//"
-
+    #FIXME Basicaly everything
+    def createGameComparisonEmbeds(self):
+        barrier_string = "//-----------------Game-By-Game-Comparison-----------------//"
 
         num_pages = 1
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
 
-        if (len(self.in_arr) == 1):
-            embedVar = discord.Embed(title="", description="", color=0x0099FF)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
-            embedVar.add_field(name=barrier_string, value="", inline=False)  
-
-            for col in range(0, 2):
-                col_string = ""
-                for row in range(1, len(self.compare_arr)):
-                    col_string = col_string + str(self.compare_arr[row][col])
-                    col_string = col_string + "\n"
-                
-                embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
-            
-            self.page_arr_GbGC.append(embedVar)
-
-        else: 
-            for pages in range(1, num_pages + 1):
-                embedVar = embedVar = discord.Embed(title="", description="", color=0x0099FF)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
-                embedVar.add_field(name=barrier_string, value="", inline=False)
-
-                # Creates lable coloumn field that should be on every page
-                col_string = ""
-                for row in range(1, len(self.compare_arr)):
-                    col_string = col_string + str(self.compare_arr[row][0])
-                    col_string = col_string + "\n"
-                embedVar.add_field(name=self.compare_arr[0][0], value=col_string, inline=True)
-
-
-                for col in range(pages, pages + 2):
-                    col_string = ""
-                    for row in range (1, len(self.compare_arr)):
-                        col_string = col_string + str(self.compare_arr[row][col])
-                        col_string = col_string + "\n"
-                    embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
-
-                self.page_arr_GbGC.append(embedVar)
 
 
     def updateCurrPage(self):
-        self.curr_pages = [self.page_arr_over[self.over_curr_page_num], self.page_arr_GbGC[self.over_curr_page_num]]
+        self.over_curr_page = self.page_arr[self.over_curr_page_num]
 
     #----------------------------------------------------------------------#
 
@@ -332,7 +289,7 @@ class SteamStatsCall:
         return(out_string)
 
     def overPageRight(self):
-        if self.over_curr_page_num < len(self.page_arr_over) - 1:
+        if self.over_curr_page_num < len(self.page_arr) - 1:
             self.over_curr_page_num = self.over_curr_page_num + 1
             self.updateCurrPage()
 
@@ -347,20 +304,16 @@ class SteamStatsCall:
         SteamStatsCall.next_footer_id += 1
 
         self.over_curr_page_num = 0
-        self.GbGC_curr_page_num = 0
 
-        self.page_arr_over = []
-        self.page_arr_GbGC = []
-
-        self.compare_char_num = 0
-
-        self.curr_pages = []
+        self.page_arr = []
+        self.over_curr_page = 0
 
         self.overview_arr = self.RunOverviewFetch()
         self.compare_arr = self.RunCompareFetch()
 
+        self.intial_embed = self.createInitialEmbed()
+
         self.fillOverviewEmbedArr()
-        self.fillGameComparisonEmbeds()
         self.updateCurrPage()
 
     #----------------------------------------------------------------------#
