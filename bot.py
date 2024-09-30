@@ -46,7 +46,9 @@ async def on_message(message):
             o_msg = await message.channel.send(embed=call_arr[-1].over_curr_page)           # Sends the current page (should be first page) of the overview section
             
             await o_msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
-            await o_msg.add_reaction('➡️') 
+            await o_msg.add_reaction('➡️')
+
+            g_msg = await message.channel.send(embed=call_arr[-1].test_GbGC_embed)
 
 # Page swtiching logic
 @client.event

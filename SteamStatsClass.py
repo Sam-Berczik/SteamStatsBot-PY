@@ -1,5 +1,6 @@
 import requests
 import discord
+import pprint
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
@@ -152,10 +153,11 @@ class SteamStatsCall:
                     col.append(0)              #
                 output_array.append(col)       #
 
-        output_array[0][0] = ""     # Top left slot filled with empty string 
+        output_array[0][0] = "Game"     # Top left slot filled with empty string 
 
         for i in range(1, cols):                         # Fills 1st (top) row with account names
             output_array[0][i] = self.in_arr[i - 1][1]   #
+
 
 
         for i in range(1, rows):                                                                                 # Repeats for all rows (i.e. the length of common_game_id). Starts at 1 becuase we already did the first row  
@@ -168,6 +170,7 @@ class SteamStatsCall:
                     else:                                                                                        #
                         output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])                           # If appid is not found in game_dict, the id is added in the form "AppID : <appid>"
 #                                                                                                                #
+                self.compare_char_num = self.compare_char_num + len(output_array[i][0])                          #
 #                                                                                                                #                
                 for acc in range(len(self.in_arr)):                                                              # For loop runs through remaining columns of array (i.e. the columns under each account name)
                     try:                                                                                         # inserts hour count that corresponds to the name of the game and the account.
@@ -231,11 +234,9 @@ class SteamStatsCall:
                     col_string = col_string + "\n"
                 embedVar.add_field(name=self.overview_arr[0][0], value=col_string, inline=True)
 
-                end_page = pages + 1
-
 
     
-                for col in range(pages, end_page + 1):
+                for col in range(pages, pages + 2):
                     col_string = ""
                     for row in range(1, len(self.overview_arr[0])):
                         col_string = col_string + str(self.overview_arr[col][row])
@@ -245,12 +246,38 @@ class SteamStatsCall:
                 
                 self.page_arr.append(embedVar)
 
-    #FIXME Basicaly everything
+    '''FIXME 
+        Test embed semi working, currently sending only game names and first account, need to:
+
+        - Get it to send 2 accounts per page
+        - Put labels in name section of the fields
+        - Add id footer
+        - Get page switching functional
+        - Perpare for 1 account case
+        
+    ''' 
     def createGameComparisonEmbeds(self):
         barrier_string = "//-----------------Game-By-Game-Comparison-----------------//"
 
+        pprint.pprint(self.compare_arr)
+
         num_pages = 1
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
+
+        embedVar = discord.Embed(title="", description="", color=0x0099FF)
+        embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+        embedVar.add_field(name=barrier_string, value="", inline=False)
+
+        for col in range(0, 2):
+            col_string = ""
+            for row in range(len(self.compare_arr)):
+                col_string = col_string + str(self.compare_arr[row][col])
+                col_string = col_string + "\n"
+            
+            embedVar.add_field(name="", value=col_string, inline=True)
+
+        return embedVar
+
 
 
 
@@ -313,6 +340,10 @@ class SteamStatsCall:
         self.page_arr = []
         self.over_curr_page = 0
 
+        self.compare_char_num = 0
+
+        
+
         self.overview_arr = self.RunOverviewFetch()
         self.compare_arr = self.RunCompareFetch()
 
@@ -320,6 +351,10 @@ class SteamStatsCall:
 
         self.fillOverviewEmbedArr()
         self.updateCurrPage()
+
+        self.test_GbGC_embed = self.createGameComparisonEmbeds()
+
+        print(self.compare_char_num)
 
     #----------------------------------------------------------------------#
 
