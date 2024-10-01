@@ -4,7 +4,7 @@ import pprint
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
-    API_KEY = "E9A74574EB2ADF749ABDA51ED61603F8"
+    API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
 
     # Makes an API call to get a list of all games on Steam
     game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
