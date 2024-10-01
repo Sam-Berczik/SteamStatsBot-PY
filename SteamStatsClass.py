@@ -299,6 +299,8 @@ class SteamStatsCall:
 
 
     #-----------------------------PUBLIC-----------------------------------#
+    
+    # returns overview_arr and compare_arr in a string. Not used anymore
     def RunFullStrFetch(self):
         out_string = ""
         barrier_string = "//--------------------Account-Overviews--------------------//\n"
@@ -331,37 +333,45 @@ class SteamStatsCall:
 
         return(out_string)
 
+    # Called on right arrow reaction, addes one to the over_curr_page_num if it is not already at the max, runs updateCurrPage
     def overPageRight(self):
         if self.over_curr_page_num < len(self.page_arr_over) - 1:
             self.over_curr_page_num = self.over_curr_page_num + 1
             self.updateCurrPage()
 
+    # Called on left arrow reaction, subtracts one from the over_curr_page_num if it is not already at zero, runs updateCurrPage
     def overPageLeft(self):
         if self.over_curr_page_num > 0:
             self.over_curr_page_num = self.over_curr_page_num - 1
             self.updateCurrPage()
     
+    # Initilization function, does a lot
     def __init__(self, in_arr = list):
-        self.in_arr = in_arr
-        self.footer_id = SteamStatsCall.next_footer_id
-        SteamStatsCall.next_footer_id += 1
+        self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
+        self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
+        SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
 
-        self.over_curr_page_num = 0
-        self.GbGC_curr_page_num = 0
+        # FIXME Remove unused GbGC_curr_page_num and rename over_curr_page_num, should be simple but the program stopped working
+        #       when I tried to do it last night so who knows.
+        self.over_curr_page_num = 0    # Current page number, used for both overview and GbGC sections
+        self.GbGC_curr_page_num = 0    # Unused, leaving in as reminder to do fixme
 
-        self.page_arr_over = []
-        self.page_arr_GbGC = []
+        self.page_arr_over = []  # Array that holds the differnt pages (embeds) for the overview section
+        self.page_arr_GbGC = []  # Array that holds the differnt pages (embeds) for the GbGC section
 
-        self.compare_char_num = 0
+        self.compare_char_num = 0    # Mostly for debuging currently, leaving in becuase it may be used for a future update that can create multiple 
+                                     # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
 
-        self.curr_pages = []
+        self.curr_pages = []  # Holds the embeds for the current pages
+        
+        # FIXME If you wanna be pedantic, this violates object oriented programming, could fix to have the RunOverviewFetch and
+        #       RunCompareFetch update the extisting overview_arr and compare_arr instead of returning an array to them.
+        self.overview_arr = self.RunOverviewFetch()   # Makes API call to steam, calculates stats, and returns data to overview_arr
+        self.compare_arr = self.RunCompareFetch()     # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
 
-        self.overview_arr = self.RunOverviewFetch()
-        self.compare_arr = self.RunCompareFetch()
-
-        self.fillOverviewEmbedArr()
-        self.fillGameComparisonEmbeds()
-        self.updateCurrPage()
+        self.fillOverviewEmbedArr()       # Creates all the pages (embeds) for the overview section, saves them in page_arr_over
+        self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
+        self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for both sections
 
     #----------------------------------------------------------------------#
 
