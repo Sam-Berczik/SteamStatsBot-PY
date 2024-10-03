@@ -80,6 +80,7 @@ class SteamStatsCall:
         response = requests.get(url)
         return response.json()
 
+    # FIXME: Change to update existing overview_arr instead of returning array
     # Runs all the neccesary logic to calculate the overview data, returns 2d array with data
     def RunOverviewFetch(self):
         SideLabelList = ["Account:", "Total Hours:", "Longest Played:", "Longest Played Time:", "Number of Games:", "Average Playtime:", "% Under 20 Hours:", "% Between 20 & 100:", "% Over 100 Hours:"]  # List containing the names of all the stats that is calculated in the overview
@@ -94,6 +95,7 @@ class SteamStatsCall:
     
         return dataListArr
 
+    # FIXME: Change to update existing compare_arr instead of returning array
     # Runs all the neccesary logic to calculate the comparison data, returns 2d array with data
     def RunCompareFetch(self):
         json_arr = []                             
@@ -182,7 +184,8 @@ class SteamStatsCall:
 
         return output_array
 
-    
+    # Unused, Creates first page for overview embed. Logic changed to create all pages at the begining instead of creating them whenever
+    # page is switched.
     def createInitialEmbed(self):
         embedVar = discord.Embed(title="", description="", color=0x0099FF)
         embedVar.set_footer(text=f"Call ID: {self.footer_id}")
@@ -200,6 +203,7 @@ class SteamStatsCall:
 
         return embedVar
     
+    # Creates embeds for all pages for the overview section, pulls data from overview_arr
     def fillOverviewEmbedArr(self):
         barrier_string = "//--------------------Account-Overviews--------------------//"
         
@@ -246,6 +250,7 @@ class SteamStatsCall:
                 
                 self.page_arr_over.append(embedVar)
 
+    # Creates embeds for all pages for the GbGC section, pulls data from compare_arr
     def fillGameComparisonEmbeds(self):
         barrier_string = "//---------------Game-By-Game-Comparison---------------//"
 
@@ -291,16 +296,18 @@ class SteamStatsCall:
 
                 self.page_arr_GbGC.append(embedVar)
 
-
-    def updateCurrPage(self):
-        self.curr_pages = [self.page_arr_over[self.over_curr_page_num], self.page_arr_GbGC[self.over_curr_page_num]]
+    # Sets the curr_pages array to the pages current pages based on the curr_page_num. Called on initilization and whenever 
+    # an arrow reaction is addded to the discord message.
+    def updateCurrPage(self): 
+        self.curr_pages = [self.page_arr_over[self.over_curr_page_num], self.page_arr_GbGC[self.over_curr_page_num]] 
 
     #----------------------------------------------------------------------#
 
 
     #-----------------------------PUBLIC-----------------------------------#
     
-    # returns overview_arr and compare_arr in a string. Not used anymore
+    # Unused returns overview_arr and compare_arr in a string. Could be used to send a txt file in addition to the embeds,
+    # undecided if that would be better
     def RunFullStrFetch(self):
         out_string = ""
         barrier_string = "//--------------------Account-Overviews--------------------//\n"
@@ -332,13 +339,15 @@ class SteamStatsCall:
         
 
         return(out_string)
-
+    
+    # FIXME: Rename to represent it being used for both overview and GbGC
     # Called on right arrow reaction, addes one to the over_curr_page_num if it is not already at the max, runs updateCurrPage
     def overPageRight(self):
         if self.over_curr_page_num < len(self.page_arr_over) - 1:
             self.over_curr_page_num = self.over_curr_page_num + 1
             self.updateCurrPage()
 
+    # FIXME: Rename to represent it being used for both overview and GbGC
     # Called on left arrow reaction, subtracts one from the over_curr_page_num if it is not already at zero, runs updateCurrPage
     def overPageLeft(self):
         if self.over_curr_page_num > 0:
@@ -351,8 +360,8 @@ class SteamStatsCall:
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
 
-        # FIXME Remove unused GbGC_curr_page_num and rename over_curr_page_num, should be simple but the program stopped working
-        #       when I tried to do it last night so who knows.
+        # FIXME Remove unused GbGC_curr_page_num and rename over_curr_page_num to represent it being used for both overview  
+        #       and GbGC, should be simple but the program stopped working when I tried to do it last night so who knows.
         self.over_curr_page_num = 0    # Current page number, used for both overview and GbGC sections
         self.GbGC_curr_page_num = 0    # Unused, leaving in as reminder to do fixme
 
