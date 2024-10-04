@@ -51,8 +51,6 @@ async def on_message(message):
             except:
                 await message.channel.send(content = "Error generating embeds, most likey casued by too many games in the game by game comparison section")
 
-            #g_msg = await message.channel.send(embed=call_arr[-1].test_GbGC_embed)
-
 # Page swtiching logic
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
@@ -66,11 +64,11 @@ async def on_reaction_add(reaction, user):                                      
 
 
         if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
-            call_arr[embed_id].overPageRight()
+            call_arr[embed_id].PageRight()
             
 
         if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
-            call_arr[embed_id].overPageLeft()
+            call_arr[embed_id].PageLeft()
 
         await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
         

@@ -1,6 +1,5 @@
 import requests
 import discord
-import pprint
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
@@ -299,7 +298,7 @@ class SteamStatsCall:
     # Sets the curr_pages array to the pages current pages based on the curr_page_num. Called on initilization and whenever 
     # an arrow reaction is addded to the discord message.
     def updateCurrPage(self): 
-        self.curr_pages = [self.page_arr_over[self.over_curr_page_num], self.page_arr_GbGC[self.over_curr_page_num]] 
+        self.curr_pages = [self.page_arr_over[self.curr_page_num], self.page_arr_GbGC[self.curr_page_num]] 
 
     #----------------------------------------------------------------------#
 
@@ -340,18 +339,16 @@ class SteamStatsCall:
 
         return(out_string)
     
-    # FIXME: Rename to represent it being used for both overview and GbGC
     # Called on right arrow reaction, addes one to the over_curr_page_num if it is not already at the max, runs updateCurrPage
-    def overPageRight(self):
-        if self.over_curr_page_num < len(self.page_arr_over) - 1:
-            self.over_curr_page_num = self.over_curr_page_num + 1
+    def PageRight(self):
+        if self.curr_page_num < len(self.page_arr_over) - 1:
+            self.curr_page_num = self.curr_page_num + 1
             self.updateCurrPage()
 
-    # FIXME: Rename to represent it being used for both overview and GbGC
     # Called on left arrow reaction, subtracts one from the over_curr_page_num if it is not already at zero, runs updateCurrPage
-    def overPageLeft(self):
-        if self.over_curr_page_num > 0:
-            self.over_curr_page_num = self.over_curr_page_num - 1
+    def PageLeft(self):
+        if self.curr_page_num > 0:
+            self.curr_page_num = self.curr_page_num - 1
             self.updateCurrPage()
     
     # Initilization function, does a lot
@@ -360,16 +357,13 @@ class SteamStatsCall:
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
 
-        # FIXME Remove unused GbGC_curr_page_num and rename over_curr_page_num to represent it being used for both overview  
-        #       and GbGC, should be simple but the program stopped working when I tried to do it last night so who knows.
-        self.over_curr_page_num = 0    # Current page number, used for both overview and GbGC sections
-        self.GbGC_curr_page_num = 0    # Unused, leaving in as reminder to do fixme
+        self.curr_page_num = 0 # Keeps track of current page number, common for all sections
 
         self.page_arr_over = []  # Array that holds the differnt pages (embeds) for the overview section
         self.page_arr_GbGC = []  # Array that holds the differnt pages (embeds) for the GbGC section
 
-        self.compare_char_num = 0    # Mostly for debuging currently, leaving in becuase it may be used for a future update that can create multiple 
-                                     # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
+        self.compare_char_num = 0   # Mostly for debuging currently, leaving in becuase it may be used for a future update that can create multiple 
+                                    # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
 
         self.curr_pages = []  # Holds the embeds for the current pages
         
