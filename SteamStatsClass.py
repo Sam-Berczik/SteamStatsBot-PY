@@ -183,26 +183,7 @@ class SteamStatsCall:
 
         return output_array
 
-    # Unused, Creates first page for overview embed. Logic changed to create all pages at the begining instead of creating them whenever
-    # page is switched.
-    def createInitialEmbed(self):
-        embedVar = discord.Embed(title="", description="", color=0x0099FF)
-        embedVar.set_footer(text=f"Call ID: {self.footer_id}")
-          
-        barrier_string = "//--------------------Account-Overviews--------------------//"
-        embedVar.add_field(name=barrier_string, value="", inline=False)
-                
-        for col in range(len(self.in_arr) + 1):
-            col_string = ""
-            for row in range(1, len(self.overview_arr[0])):
-                col_string = col_string + str(self.overview_arr[col][row])
-                col_string = col_string + "\n"
-
-            embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
-
-        return embedVar
-    
-    # Creates embeds for all pages for the overview section, pulls data from overview_arr
+   # Creates embeds for all pages for the overview section, pulls data from overview_arr
     def fillOverviewEmbedArr(self):
         barrier_string = "//--------------------Account-Overviews--------------------//"
         
@@ -304,41 +285,7 @@ class SteamStatsCall:
 
 
     #-----------------------------PUBLIC-----------------------------------#
-    
-    # Unused returns overview_arr and compare_arr in a string. Could be used to send a txt file in addition to the embeds,
-    # undecided if that would be better
-    def RunFullStrFetch(self):
-        out_string = ""
-        barrier_string = "//--------------------Account-Overviews--------------------//\n"
-        out_string = out_string + barrier_string
-
-
-        for row in range(len(self.overview_arr[0])):
-
-            tempString = "{0:<27}".format(self.overview_arr[0][row])
-
-            for col in range(1, len(self.in_arr)):
-                tempString = tempString + "{0:<13}".format(self.overview_arr[col][row])
-
-            tempString = tempString + '\n'
-            out_string = out_string + tempString
-
-        
-        barrier_string = "//-----------------Game-By-Game-Comparison-----------------//\n"
-        out_string = out_string + barrier_string
-
-
-        for i in range(len(self.compare_arr)):
-            row_str = "{0:<29}".format(self.compare_arr[i][0])
-            for col in range(1, len(self.compare_arr[i])):
-                row_str = row_str + "{0:<13}".format(self.compare_arr[i][col])
-            
-            row_str = row_str + "\n"    
-            out_string = out_string + row_str
-        
-
-        return(out_string)
-    
+   
     # Called on right arrow reaction, addes one to the over_curr_page_num if it is not already at the max, runs updateCurrPage
     def PageRight(self):
         if self.curr_page_num < len(self.page_arr_over) - 1:
