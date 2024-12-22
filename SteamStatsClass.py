@@ -1,9 +1,11 @@
 import requests
 import discord
+import pprint
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
     API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
+    MPGL_NUM = 10
 
     # Makes an API call to get a list of all games on Steam
     game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
@@ -19,69 +21,68 @@ class SteamStatsCall:
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]   
 
     next_footer_id = 0
+
+
     #----------------------------------------------------------------------#
 
 
     #-----------------------------PRIVATE----------------------------------#
-    # Takes in a steam user id and returns a list of statistics
-    def GetGameData(self, USER_STEAM_ID):
-        url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"    # Makes request to steam for account data, convertes it to .json format for easier manipulation
-        response = requests.get(url)                                                                                                                 #
-        data = response.json()                                                                                                                       #
-
-        if response.status_code == 200:
-
-            num_games = data["response"]["game_count"]          # Grabs game_count from .json data response
-
-            total_playtime = 0   # Creates empty variables for later use
-            max_time = 0         #
-            max_time_id = 0      #
-
-            num_low_bound  = 0   # Num games below 20 hours
-            num_mid_bound  = 0   # Num games between 20 and 100 hours
-            num_high_bound = 0   # Num games over 100 hours
-
-            for game in data["response"]["games"]:             # For loop goes through each game in the account
-                game_playtime = game["playtime_forever"]       # Grabs game playtime, assigns to game_playtime for that for loop iteration (game_playtime is in minutes)
-                total_playtime += game_playtime                # Adds each game playtime to total_playtime 
-#                                                              #
-                if game_playtime > max_time:                   # Finds longest played game on account by compareing the current game_playtime to the max_time variable
-                    max_time = game_playtime                   # if current game_playtime is higher, max_time is reassigned to game_playtime, and max_time_id is reassigned
-                    max_time_id = game["appid"]                # to current game's appid (Unique id steam assigns to games to identify them)
-#                                                              #
-                if game_playtime < (20 * 60):                  # Adds up how many games are below 20 hours, between 20 and 100 hours, and above 100 hours
-                    num_low_bound += 1                         # Game_playtime is in minutes, so 20 and 100 are multiplied by 60 to compare
-                elif game_playtime < (100 * 60):               #
-                    num_mid_bound += 1                         #
-                else:                                          #
-                    num_high_bound += 1                        #
-
-            total_hours = total_playtime // 60  # The time stats are divided by 60 to convert them to hours
-            max_hours = max_time // 60          # double slash rounds to whole number
-
-            try:                                                          # Max_time_name is made by looking up the max_time_id in the game_dict created above
-                max_time_name = SteamStatsCall.game_dict[max_time_id]     #
-            except:                                                       # There is often problems with the request sent to steam not actually returning all the games for some reason,
-                max_time_name = f"ID: {max_time_id}"                      # the try-except statement is used so that if an appid isn't in the dictionary, it will display the appid instead
-
-            avg_playtime = total_hours // num_games                   # Calculates average playtime, rounded to whole number
-            perc_low = round((num_low_bound / num_games) * 100, 2)    # Calculates percenteges of games below 20 hours, between 20 and 100 hours, and above 100 hours
-            perc_mid = round((num_mid_bound / num_games) * 100, 2)    #
-            perc_high = round((num_high_bound / num_games) * 100, 2)  #
-
-            return_list = [total_hours, max_time_name, max_hours, num_games, avg_playtime, perc_low, perc_mid, perc_high]  # Creates list to return with all stats calculated, make sure any additions or reordering is also done 
-#                                                                                                                          # on the SideLabelList variable in the RunOverviewFetch function
-            return return_list
-
     # Function that returns .json with data returned from a call to steam's api. Used in the RunCompareFetch function
     def GetAccountData(self, USER_STEAM_ID):
         url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"
         response = requests.get(url)
         return response.json()
 
-    # FIXME: Change to update existing overview_arr instead of returning array
-    # Runs all the neccesary logic to calculate the overview data, returns 2d array with data
+    # Takes in a steam user id and returns a list of statistics
+    def GetGameData(self, USER_STEAM_ID):                                                                                                               
+        data = self.GetAccountData(USER_STEAM_ID)                                                                                                                       
+
+        num_games = data["response"]["game_count"]          # Grabs game_count from .json data response
+
+        total_playtime = 0   # Creates empty variables for later use
+        max_time = 0         #
+        max_time_id = 0      #
+
+        num_low_bound  = 0   # Num games below 20 hours
+        num_mid_bound  = 0   # Num games between 20 and 100 hours
+        num_high_bound = 0   # Num games over 100 hours
+
+        for game in data["response"]["games"]:             # For loop goes through each game in the account
+            game_playtime = game["playtime_forever"]       # Grabs game playtime, assigns to game_playtime for that for loop iteration (game_playtime is in minutes)
+            total_playtime += game_playtime                # Adds each game playtime to total_playtime 
+#                                                          #
+            if game_playtime > max_time:                   # Finds longest played game on account by compareing the current game_playtime to the max_time variable
+                max_time = game_playtime                   # if current game_playtime is higher, max_time is reassigned to game_playtime, and max_time_id is reassigned
+                max_time_id = game["appid"]                # to current game's appid (Unique id steam assigns to games to identify them)
+#                                                          #
+            if game_playtime < (20 * 60):                  # Adds up how many games are below 20 hours, between 20 and 100 hours, and above 100 hours
+                num_low_bound += 1                         # Game_playtime is in minutes, so 20 and 100 are multiplied by 60 to compare
+            elif game_playtime < (100 * 60):               #
+                num_mid_bound += 1                         #
+            else:                                          #
+                num_high_bound += 1                        #
+
+        total_hours = total_playtime // 60  # The time stats are divided by 60 to convert them to hours
+        max_hours = max_time // 60          # double slash rounds to whole number
+
+        try:                                                          # Max_time_name is made by looking up the max_time_id in the game_dict created above
+            max_time_name = SteamStatsCall.game_dict[max_time_id]     #
+        except:                                                       # There is often problems with the request sent to steam not actually returning all the games for some reason,
+            max_time_name = f"ID: {max_time_id}"                      # the try-except statement is used so that if an appid isn't in the dictionary, it will display the appid instead
+
+        avg_playtime = total_hours // num_games                   # Calculates average playtime, rounded to whole number
+        perc_low = str(round((num_low_bound / num_games) * 100, 2)) + "%"    # Calculates percenteges of games below 20 hours, between 20 and 100 hours, and above 100 hours
+        perc_mid = str(round((num_mid_bound / num_games) * 100, 2)) + "%"    #
+        perc_high = str(round((num_high_bound / num_games) * 100, 2)) + "%"  #
+
+        return_list = [total_hours, max_time_name, max_hours, num_games, avg_playtime, perc_low, perc_mid, perc_high]  # Creates list to return with all stats calculated, make sure any additions or reordering is also done 
+#                                                                                                                      # on the SideLabelList variable in the RunOverviewFetch function
+        return return_list
+
+    # FIXME: Change to update existing overview_arr instead of returning array (Better allign with OOP)
+    # Runs all the neccesary logic to calculate the overview data, returns 2d array with formated data
     def RunOverviewFetch(self):
+
         SideLabelList = ["Account:", "Total Hours:", "Longest Played:", "Longest Played Time:", "Number of Games:", "Average Playtime:", "% Under 20 Hours:", "% Between 20 & 100:", "% Over 100 Hours:"]  # List containing the names of all the stats that is calculated in the overview
         dataListArr= [SideLabelList]    # Creates dataListArr with the SideLabelList array in the first position                                                                                           # if changed make sure that return_list in GetGameData is also adjusted                             
 
@@ -94,8 +95,8 @@ class SteamStatsCall:
     
         return dataListArr
 
-    # FIXME: Change to update existing compare_arr instead of returning array
-    # Runs all the neccesary logic to calculate the comparison data, returns 2d array with data
+    # FIXME: Change to update existing compare_arr instead of returning array (Better allign with OOP)
+    # Runs all the neccesary logic to calculate the comparison data, returns 2d array with formated data
     def RunCompareFetch(self):
         json_arr = []                             
         for i in range(len(self.in_arr)):                            # Gets .json data for each account in the in_arr
@@ -183,7 +184,74 @@ class SteamStatsCall:
 
         return output_array
 
-   # Creates embeds for all pages for the overview section, pulls data from overview_arr
+    # FIXME: Change to update existing most_played_arr instead of returning array (Better allign with OOP)
+    # Runs all the neccesary logic to calculate the most played games data, returns 2d array with formated data
+    def RunMostPlayedFetch(self):
+        num_col_arr = ["Number:"]
+        return_arr = []
+
+        for i in range(SteamStatsCall.MPGL_NUM):
+            num_col_arr.append(f"{i + 1}:")
+
+        return_arr.append(num_col_arr)
+
+        for user in range(len(self.in_arr)):                                                                                                              
+            data = self.GetAccountData(self.in_arr[user][0])
+
+            max_time = 0
+            max_time_id = 0
+
+            for game in data["response"]["games"]:             # For loop goes through each game in the account
+                game_playtime = game["playtime_forever"]       # Grabs game playtime, assigns to game_playtime for that for loop iteration (game_playtime is in minutes)
+
+                if game_playtime > max_time:                   # Finds longest played game on account by compareing the current game_playtime to the max_time variable
+                    max_time = game_playtime                   # if current game_playtime is higher, max_time is reassigned to game_playtime, and max_time_id is reassigned
+                    max_time_id = game["appid"]                # to current game's appid (Unique id steam assigns to games to identify them)
+
+            try:                                                          # Max_time_name is made by looking up the max_time_id in the game_dict created above
+                max_time_name = SteamStatsCall.game_dict[max_time_id]     #
+            except:                                                       # There is often problems with the request sent to steam not actually returning all the games for some reason,
+                max_time_name = f"ID: {max_time_id}" 
+
+
+            top_games_by_playtime = [[max_time, max_time_name]]
+
+            for i in range(SteamStatsCall.MPGL_NUM - 1):
+                local_max_time = 0
+                local_max_time_id = 0
+
+                for game in data["response"]["games"]:
+                    game_playtime = game["playtime_forever"]
+
+                    if game_playtime < top_games_by_playtime[(len(top_games_by_playtime) - 1)][0]:
+
+                        if game_playtime >= local_max_time:
+
+                            local_max_time = game_playtime
+                            local_max_time_id = game["appid"]
+                if local_max_time_id == 489830:
+                    local_max_name = "Skyrim SE"
+                else:
+                    try:
+                        local_max_name = SteamStatsCall.game_dict[local_max_time_id]
+                    except:
+                        local_max_name = f"ID: {local_max_time_id}"
+
+                top_games_by_playtime.append([local_max_time, local_max_name])
+
+            MPGL_user_arr = [self.in_arr[user][1]]
+
+            for i in range(SteamStatsCall.MPGL_NUM):
+                MPGL_user_arr.append(f"{top_games_by_playtime[i][1]}; {(top_games_by_playtime[i][0]) // 60}")
+
+            return_arr.append(MPGL_user_arr)
+
+        return return_arr
+
+    # FIXME: All fill functions could be replaced with 1 fill function that resues the same logic for all,   
+    #        will probably need to change the structure of some of the arrays to make them universal
+
+    # Creates embeds for all pages for the overview section, pulls data from overview_arr
     def fillOverviewEmbedArr(self):
         barrier_string = "//--------------------Account-Overviews--------------------//"
         
@@ -276,10 +344,60 @@ class SteamStatsCall:
 
                 self.page_arr_GbGC.append(embedVar)
 
+    # Creates embeds for all pages for the most played games section, pulls data from most_played_arr
+    def fillMostPlayedGamesEmbeds(self):
+        barrier_string = "//------------------Most-Played-Games------------------//"
+
+
+        num_pages = 1
+        if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
+
+        if (len(self.in_arr) == 1):
+            embedVar = discord.Embed(title="", description="", color=0x0099FF)
+            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.add_field(name=barrier_string, value="", inline=False) 
+
+
+            for col in range(0, 2):
+                col_string = ""
+                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                    col_string = col_string + str(self.most_played_arr[col][row])
+                    col_string = col_string + "\n"
+                
+                embedVar.add_field(name=self.most_played_arr[col][0], value=col_string, inline=True)
+
+            self.page_arr_MPGL.append(embedVar)
+
+        else: 
+            for pages in range(1, num_pages + 1):
+                embedVar = embedVar = discord.Embed(title="", description="", color=0x0099FF)
+                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.add_field(name=barrier_string, value="", inline=False)
+
+
+                # Creates lable coloumn field that should be on every page
+                col_string = ""
+                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                    col_string = col_string + self.most_played_arr[0][row]
+                    col_string = col_string + "\n"
+                
+                embedVar.add_field(name= self.most_played_arr[0][0], value=col_string, inline=True)
+
+
+                for col in range(pages, pages + 2):
+                    col_string = ""
+                    for row in range (1, SteamStatsCall.MPGL_NUM + 1):
+                        col_string = col_string + self.most_played_arr[col][row]
+                        col_string = col_string + "\n"
+                    embedVar.add_field(name= self.most_played_arr[col][0], value=col_string, inline=True)
+
+
+                self.page_arr_MPGL.append(embedVar)
+
     # Sets the curr_pages array to the pages current pages based on the curr_page_num. Called on initilization and whenever 
     # an arrow reaction is addded to the discord message.
     def updateCurrPage(self): 
-        self.curr_pages = [self.page_arr_over[self.curr_page_num], self.page_arr_GbGC[self.curr_page_num]] 
+        self.curr_pages = [self.page_arr_over[self.curr_page_num], self.page_arr_GbGC[self.curr_page_num], self.page_arr_MPGL[self.curr_page_num]] 
 
     #----------------------------------------------------------------------#
 
@@ -308,6 +426,7 @@ class SteamStatsCall:
 
         self.page_arr_over = []  # Array that holds the differnt pages (embeds) for the overview section
         self.page_arr_GbGC = []  # Array that holds the differnt pages (embeds) for the GbGC section
+        self.page_arr_MPGL = []  # Array that holds the differnt pages (embeds) for the Most Played Games List section
 
         self.compare_char_num = 0   # Mostly for debuging currently, leaving in becuase it may be used for a future update that can create multiple 
                                     # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
@@ -316,14 +435,15 @@ class SteamStatsCall:
         
         # FIXME If you wanna be pedantic, this violates object oriented programming, could fix to have the RunOverviewFetch and
         #       RunCompareFetch update the extisting overview_arr and compare_arr instead of returning an array to them.
-        self.overview_arr = self.RunOverviewFetch()   # Makes API call to steam, calculates stats, and returns data to overview_arr
-        self.compare_arr = self.RunCompareFetch()     # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
+        self.overview_arr = self.RunOverviewFetch()       # Makes API call to steam, calculates stats, and returns data to overview_arr
+        self.compare_arr = self.RunCompareFetch()         # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
+        self.most_played_arr = self.RunMostPlayedFetch()  # Makes API call to steam, gets list of most played games, returns array with most strings of most played games for each account
 
         self.fillOverviewEmbedArr()       # Creates all the pages (embeds) for the overview section, saves them in page_arr_over
         self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
-        self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for both sections
+        self.fillMostPlayedGamesEmbeds()  # Creates all the pages (embeds) for the Most Played Games section, saves them in page_arr_MPGL
+        self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for all sections
+
+        pprint.pprint(self.most_played_arr)
 
     #----------------------------------------------------------------------#
-
-
-    

@@ -1,7 +1,16 @@
 BOT_TOKEN = "MTIzMDk3NTU4OTk4OTYxNzcxNQ.GXLIUz.GsXzwKGHJbglu15ObRBJJVgLgf3RGt7PPu1B-I"
 CHANNEL_ID = 1230976971996008478
 
+''' To-Do List:
 
+    - Simplify fill functions into 1 function
+    - Add more descriptive error messages for class logic failing. Catch and output exception?
+    - Add user input for number of games in MPGL
+    - Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
+    - Add spill over mechanic for all(?) sections
+    - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
+
+'''
 
 
 import discord
@@ -44,7 +53,7 @@ async def on_message(message):
 
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
-                msg = await message.channel.send(embeds = call_arr[-1].curr_pages)           # Sends the current page (should be first page) of the overview section
+                msg = await message.channel.send(embeds = call_arr[-1].curr_pages)           # Sends the current page (should be first page) of embeds
                 
                 await msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
                 await msg.add_reaction('➡️')
