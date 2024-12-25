@@ -130,10 +130,9 @@ async def on_message(message):
         if (input_arr[0] == "error"):                                                        # Error check, decodeNames returns array with only "error" and the name    
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
-
-            msg, num_games = await getUserInput(message)
-
-            print(num_games)
+            
+            embedVar = discord.Embed(title="Generating...", description="", color=EMBED_STAT_COLOR)
+            msg = await message.channel.send(embed= embedVar)
             
             try:
                 temp_call = SteamStatsCall(input_arr)                         # creates SteamStatsCall class with the name & id array from decodeNames 
@@ -151,46 +150,27 @@ async def on_message(message):
 # Page swtiching logic
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
-    print("Check 1")
     if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
 
-        is_stat_block = False
+        await reaction.message.clear_reactions()
 
-        try:
-            print("Check 2")
-            check_embed = reaction.message.embed[0]
-            embed_color = check_embed.color
-
-            print(embed_color)
-
-            if embed_color == EMBED_STAT_COLOR:
-                is_stat_block = True
-            else:
-                is_stat_block = False
-        except:
-            is_stat_block = False
+        embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
+        embed_id = embed_id.split()                                              # ease of use
+        embed_id = int(embed_id[-1])
 
 
-        if (is_stat_block):
-            await reaction.message.clear_reactions()
-
-            embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-            embed_id = embed_id.split()                                              # ease of use
-            embed_id = int(embed_id[-1])
-
-
-            if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
-                call_arr[embed_id].PageRight()
-                
-
-            if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
-                call_arr[embed_id].PageLeft()
-
-            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+        if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
+            call_arr[embed_id].PageRight()
             
-                    
-            await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
-            await reaction.message.add_reaction('➡️')
+
+        if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
+            call_arr[embed_id].PageLeft()
+
+        await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+        
+                
+        await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
+        await reaction.message.add_reaction('➡️')
 
 client.run(BOT_TOKEN)
 
