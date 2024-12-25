@@ -5,7 +5,6 @@ import pprint
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
     API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
-    MPGL_NUM = 10
 
     # Makes an API call to get a list of all games on Steam
     game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
@@ -23,8 +22,10 @@ class SteamStatsCall:
     next_footer_id = 0
 
     EMBED_STAT_COLOR = 0x0099FF
-
     EMBED_INPUT_COLOR = 0x89f336
+
+    OLDRIM_ID = 72850
+    SKYRIM_SE_ID = 489830
 
 
     #----------------------------------------------------------------------#
@@ -194,7 +195,7 @@ class SteamStatsCall:
         num_col_arr = ["Number:"]
         return_arr = []
 
-        for i in range(SteamStatsCall.MPGL_NUM):
+        for i in range(self.MPGL_NUM):
             num_col_arr.append(f"{i + 1}:")
 
         return_arr.append(num_col_arr)
@@ -220,7 +221,7 @@ class SteamStatsCall:
 
             top_games_by_playtime = [[max_time, max_time_name]]
 
-            for i in range(SteamStatsCall.MPGL_NUM - 1):
+            for i in range(self.MPGL_NUM - 1):
                 local_max_time = 0
                 local_max_time_id = 0
 
@@ -233,6 +234,7 @@ class SteamStatsCall:
 
                             local_max_time = game_playtime
                             local_max_time_id = game["appid"]
+
                 if local_max_time_id == 489830:
                     local_max_name = "Skyrim SE"
                 else:
@@ -240,12 +242,13 @@ class SteamStatsCall:
                         local_max_name = SteamStatsCall.game_dict[local_max_time_id]
                     except:
                         local_max_name = f"ID: {local_max_time_id}"
+                    
 
                 top_games_by_playtime.append([local_max_time, local_max_name])
 
             MPGL_user_arr = [self.in_arr[user][1]]
 
-            for i in range(SteamStatsCall.MPGL_NUM):
+            for i in range(self.MPGL_NUM):
                 MPGL_user_arr.append(f"{top_games_by_playtime[i][1]}; {(top_games_by_playtime[i][0]) // 60}")
 
             return_arr.append(MPGL_user_arr)
@@ -264,7 +267,7 @@ class SteamStatsCall:
         
         if len(self.in_arr) == 1:
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False)
 
             # Creates lable coloumn field that should be on every page
@@ -280,7 +283,7 @@ class SteamStatsCall:
             for pages in range(1, num_pages + 1):
 
                 embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+                embedVar.set_footer(text=self.footer_str)    
                 embedVar.add_field(name=barrier_string, value="", inline=False)
                 
                 # Creates lable coloumn field that should be on every page
@@ -312,7 +315,7 @@ class SteamStatsCall:
 
         if (len(self.in_arr) == 1):
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False)  
 
             for col in range(0, 2):
@@ -328,7 +331,7 @@ class SteamStatsCall:
         else: 
             for pages in range(1, num_pages + 1):
                 embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.set_footer(text=self.footer_str)  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
                 # Creates lable coloumn field that should be on every page
@@ -358,13 +361,13 @@ class SteamStatsCall:
 
         if (len(self.in_arr) == 1):
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False) 
 
 
             for col in range(0, 2):
                 col_string = ""
-                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                for row in range(1, self.MPGL_NUM + 1):
                     col_string = col_string + str(self.most_played_arr[col][row])
                     col_string = col_string + "\n"
                 
@@ -375,13 +378,13 @@ class SteamStatsCall:
         else: 
             for pages in range(1, num_pages + 1):
                 embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.set_footer(text=self.footer_str)  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
 
                 # Creates lable coloumn field that should be on every page
                 col_string = ""
-                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                for row in range(1, self.MPGL_NUM + 1):
                     col_string = col_string + self.most_played_arr[0][row]
                     col_string = col_string + "\n"
                 
@@ -390,7 +393,7 @@ class SteamStatsCall:
 
                 for col in range(pages, pages + 2):
                     col_string = ""
-                    for row in range (1, SteamStatsCall.MPGL_NUM + 1):
+                    for row in range (1, self.MPGL_NUM + 1):
                         col_string = col_string + self.most_played_arr[col][row]
                         col_string = col_string + "\n"
                     embedVar.add_field(name= self.most_played_arr[col][0], value=col_string, inline=True)
@@ -421,10 +424,15 @@ class SteamStatsCall:
             self.updateCurrPage()
     
     # Initilization function, does a lot
-    def __init__(self, in_arr = list):
+    def __init__(self, in_arr = list, MPGL_NUM = int):
         self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
+        self.MPGL_NUM = MPGL_NUM
+        self.combine_flag = False
+
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
+
+        self.footer_str = f"Stat Call ID: {self.footer_id}" # Variable used for stat call block footers, important for page switch logic in the bot file
 
         self.curr_page_num = 0 # Keeps track of current page number, common for all sections
 
