@@ -22,6 +22,10 @@ class SteamStatsCall:
 
     next_footer_id = 0
 
+    EMBED_STAT_COLOR = 0x0099FF
+
+    EMBED_INPUT_COLOR = 0x89f336
+
 
     #----------------------------------------------------------------------#
 
@@ -259,7 +263,7 @@ class SteamStatsCall:
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
         
         if len(self.in_arr) == 1:
-            embedVar = discord.Embed(title="", description="", color=0x0099FF)
+            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
             embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
             embedVar.add_field(name=barrier_string, value="", inline=False)
 
@@ -275,7 +279,7 @@ class SteamStatsCall:
         else:
             for pages in range(1, num_pages + 1):
 
-                embedVar = discord.Embed(title="", description="", color=0x0099FF)
+                embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
                 embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
                 embedVar.add_field(name=barrier_string, value="", inline=False)
                 
@@ -307,7 +311,7 @@ class SteamStatsCall:
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
 
         if (len(self.in_arr) == 1):
-            embedVar = discord.Embed(title="", description="", color=0x0099FF)
+            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
             embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
             embedVar.add_field(name=barrier_string, value="", inline=False)  
 
@@ -323,7 +327,7 @@ class SteamStatsCall:
 
         else: 
             for pages in range(1, num_pages + 1):
-                embedVar = embedVar = discord.Embed(title="", description="", color=0x0099FF)
+                embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
                 embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
@@ -353,7 +357,7 @@ class SteamStatsCall:
         if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
 
         if (len(self.in_arr) == 1):
-            embedVar = discord.Embed(title="", description="", color=0x0099FF)
+            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
             embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
             embedVar.add_field(name=barrier_string, value="", inline=False) 
 
@@ -370,7 +374,7 @@ class SteamStatsCall:
 
         else: 
             for pages in range(1, num_pages + 1):
-                embedVar = embedVar = discord.Embed(title="", description="", color=0x0099FF)
+                embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
                 embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
@@ -443,7 +447,5 @@ class SteamStatsCall:
         self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
         self.fillMostPlayedGamesEmbeds()  # Creates all the pages (embeds) for the Most Played Games section, saves them in page_arr_MPGL
         self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for all sections
-
-        pprint.pprint(self.most_played_arr)
 
     #----------------------------------------------------------------------#

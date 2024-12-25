@@ -14,6 +14,9 @@ CHANNEL_ID = 1230976971996008478
 
 
 import discord
+import asyncio
+import time
+
 #from NameDecoder import *
 from SteamStatsFunc import *
 from SteamStatsClass import *
@@ -23,6 +26,88 @@ intents.message_content = True
 client = discord.Client(intents=intents)
 
 call_arr = []
+
+EMBED_STAT_COLOR = 0x0099FF
+
+EMBED_INPUT_COLOR = 0x89f336
+
+
+async def getUserInput(user_msg):
+    num_games = 5
+
+    embedVar = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
+
+    bot_msg = await user_msg.channel.send(embed = embedVar)
+
+    valid_input = False
+    while(not valid_input):
+
+        valid_input = True
+
+        embedVar = discord.Embed(title="How many most played games would you like to display?", description="", color=EMBED_INPUT_COLOR)
+        await bot_msg.edit(embed = embedVar)
+        await bot_msg.add_reaction('1️⃣')
+        await bot_msg.add_reaction('2️⃣')
+        await bot_msg.add_reaction('3️⃣')
+        await bot_msg.add_reaction('4️⃣')
+        await bot_msg.add_reaction('5️⃣')
+        await bot_msg.add_reaction('6️⃣')
+        await bot_msg.add_reaction('7️⃣')
+        await bot_msg.add_reaction('8️⃣')
+        await bot_msg.add_reaction('9️⃣')
+        await bot_msg.add_reaction('🔟')
+
+        def check(reaction, user):
+                return user_msg == bot_msg
+
+        try:
+            reaction, user = await client.wait_for('reaction_add', timeout=15.0)
+
+            await bot_msg.clear_reactions()
+
+            if reaction == '1️⃣':
+                num_games = 1
+            elif reaction == '2️⃣':
+                num_games = 2
+            elif reaction == '3️⃣':
+                num_games = 3
+            elif reaction == '4️⃣':
+                num_games = 4
+            elif reaction == '5️⃣':
+                num_games = 5
+            elif reaction == '6️⃣':
+                num_games = 6
+            elif reaction == '7️⃣':
+                num_games = 7
+            elif reaction == '8️⃣':
+                num_games = 8
+            elif reaction == '9️⃣':
+                num_games = 9
+            elif reaction == '🔟':
+                num_games = 10
+            else:
+                error_embed = discord.Embed(title="Reaction not recognized please try again", description="", color=EMBED_INPUT_COLOR)
+
+                await bot_msg.edit(embed=error_embed)
+                valid_input = False
+                time.sleep(5)
+
+        except asyncio.TimeoutError:
+            error_embed = discord.Embed(title="Timeout error, please try again", description="", color=EMBED_INPUT_COLOR)
+
+            await bot_msg.edit(embed = error_embed)
+
+            await bot_msg.clear_reactions()
+        else:
+            print("Get num most played games error")
+
+    return bot_msg, num_games
+
+
+
+
+    
+
 
 
 # Prints message to console to say it succesfully initilized
@@ -45,45 +130,67 @@ async def on_message(message):
         if (input_arr[0] == "error"):                                                        # Error check, decodeNames returns array with only "error" and the name    
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
-            
-            await message.channel.send("Generating...")              # Sends message to discord to verify that the name decoding worked
+
+            msg, num_games = await getUserInput(message)
+
+            print(num_games)
             
             try:
                 temp_call = SteamStatsCall(input_arr)                         # creates SteamStatsCall class with the name & id array from decodeNames 
 
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
-                msg = await message.channel.send(embeds = call_arr[-1].curr_pages)           # Sends the current page (should be first page) of embeds
+                await msg.edit(embeds = call_arr[-1].curr_pages)              # Sends the current page (should be first page) of embeds
                 
                 await msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
                 await msg.add_reaction('➡️')
             except:
-                await message.channel.send(content = "Error generating embeds, most likey casued by too many games in the game by game comparison section")
+                await message.channel.send(content = "Error generating stats or filling embeds")
+            
 
 # Page swtiching logic
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
-
+    print("Check 1")
     if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
-        await reaction.message.clear_reactions()
 
-        embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-        embed_id = embed_id.split()                                              # ease of use
-        embed_id = int(embed_id[-1])
+        is_stat_block = False
+
+        try:
+            print("Check 2")
+            check_embed = reaction.message.embed[0]
+            embed_color = check_embed.color
+
+            print(embed_color)
+
+            if embed_color == EMBED_STAT_COLOR:
+                is_stat_block = True
+            else:
+                is_stat_block = False
+        except:
+            is_stat_block = False
 
 
-        if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
-            call_arr[embed_id].PageRight()
+        if (is_stat_block):
+            await reaction.message.clear_reactions()
+
+            embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
+            embed_id = embed_id.split()                                              # ease of use
+            embed_id = int(embed_id[-1])
+
+
+            if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
+                call_arr[embed_id].PageRight()
+                
+
+            if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
+                call_arr[embed_id].PageLeft()
+
+            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
             
-
-        if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
-            call_arr[embed_id].PageLeft()
-
-        await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
-        
-                 
-        await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
-        await reaction.message.add_reaction('➡️')
+                    
+            await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
+            await reaction.message.add_reaction('➡️')
 
 client.run(BOT_TOKEN)
 
