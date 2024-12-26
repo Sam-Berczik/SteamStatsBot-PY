@@ -257,7 +257,6 @@ class SteamStatsCall:
 
     # FIXME: All fill functions could be replaced with 1 fill function that resues the same logic for all,   
     #        will probably need to change the structure of some of the arrays to make them universal
-
     # Creates embeds for all pages for the overview section, pulls data from overview_arr
     def fillOverviewEmbedArr(self):
         barrier_string = "//--------------------Account-Overviews--------------------//"
