@@ -5,7 +5,7 @@ CHANNEL_ID = 1230976971996008478
 
     - Simplify fill functions into 1 function
     - Add more descriptive error messages for class logic failing. Catch and output exception?
-    - Add user input for number of games in MPGL
+    * Add user input for number of games in MPGL
     - Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
     - Add spill over mechanic for all(?) sections
     - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
@@ -163,6 +163,10 @@ async def on_message(message):
             msg, num_games, combine_games = await getUserInput(message)
 
             print(combine_games)
+
+            temp_embed = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
+
+            await msg.edit(embed= temp_embed)
             
             try:
                 temp_call = SteamStatsCall(input_arr, num_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 

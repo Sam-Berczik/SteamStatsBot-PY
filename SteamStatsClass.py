@@ -2,6 +2,17 @@ import requests
 import discord
 import pprint
 
+
+def checkArr(in_arr, in_elmt):
+
+    for i in range(len(in_arr)):
+        if in_arr[i] == in_elmt:
+            return True
+    
+    return False
+
+
+
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
     API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
@@ -27,16 +38,53 @@ class SteamStatsCall:
     OLDRIM_ID = 72850
     SKYRIM_SE_ID = 489830
 
+    COMBO_GAME_ARR = [OLDRIM_ID, SKYRIM_SE_ID]
+
+    SKYRIM_ID_ARR = [OLDRIM_ID, SKYRIM_SE_ID] # Combo ID: 0
+
 
     #----------------------------------------------------------------------#
 
 
     #-----------------------------PRIVATE----------------------------------#
+    def CheckComboGame(in_appid):
+
+        for i in range(len(SteamStatsCall.COMBO_GAME_ARR)):
+            if in_appid == SteamStatsCall.COMBO_GAME_ARR[i]:
+                return True, i
+
+        return False, 0
+
     # Function that returns .json with data returned from a call to steam's api. Used in the RunCompareFetch function
     def GetAccountData(self, USER_STEAM_ID):
         url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"
         response = requests.get(url)
-        return response.json()
+        response = response.json()
+        if self.combine_flag:
+            
+            index_arr = []
+
+            try:
+                count = 0
+                for game in response["response"]["games"]:
+                    test_id = game["appid"]
+                    combo_flag, combo_game_num = SteamStatsCall.CheckComboGame(test_id)
+
+                    if combo_flag:
+                        index_arr[combo_game_num] = count
+                        
+                    count = count + 1
+
+                skyrim_playtime =  response["response"]["games"][index_arr[0]]["playtime_forever"]
+                skyrim_playtime += response["response"]["games"][index_arr[1]]["playtime_forever"]
+
+                response["response"]["games"][index_arr[0]]["playtime_forever"] = skyrim_playtime
+                response["response"]["games"][index_arr[1]].pop()
+
+                except:
+                temp = 1 + 1
+
+        return response
 
     # Takes in a steam user id and returns a list of statistics
     def GetGameData(self, USER_STEAM_ID):                                                                                                               
@@ -423,10 +471,10 @@ class SteamStatsCall:
             self.updateCurrPage()
     
     # Initilization function, does a lot
-    def __init__(self, in_arr = list, MPGL_NUM = int):
+    def __init__(self, in_arr = list, MPGL_NUM = int, combine_flag = bool):
         self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
         self.MPGL_NUM = MPGL_NUM
-        self.combine_flag = False
+        self.combine_flag = combine_flag
 
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
