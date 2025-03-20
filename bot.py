@@ -207,6 +207,7 @@ async def on_reaction_add(reaction, user):                                      
         except:                                                             #
             is_stat_block = False                                           #
 
+        await reaction.message.clear_reactions()
 
         embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
         embed_id = embed_id.split()                                              # ease of use
