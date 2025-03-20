@@ -23,66 +23,91 @@ class SteamStatsCall:
     game_list_Data = game_list_Response.json()
 
     # Creates a dictionary that maps appids to game names
-    # FIXME: Ongoing issue with the request to steam not actually returning all games in it, causing issues when trying to look up appids
-    #        I think this is an issue on steam's end but I am unsure. Its recomended that you use a try-except statement whenever 
-    #        looking up a game name in the dictionary
+    # FIXME: Ongoing issue with the request to steam not actually returning a dictionary with all games in it, causing issues 
+    #        when trying to look up appidsI think this is an issue on steam's end but I am unsure. Its recomended that you use  
+    #        a try-except statement whenever looking up a game name in the dictionary
     game_dict = {}
     for game_list_Game in game_list_Data["applist"]["apps"]:
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]   
 
     next_footer_id = 0
 
-    EMBED_STAT_COLOR = 0x0099FF
+    EMBED_STAT_COLOR = 0x0099FF      
     EMBED_INPUT_COLOR = 0x89f336
 
     OLDRIM_ID = 72850
     SKYRIM_SE_ID = 489830
 
-    COMBO_GAME_ARR = [OLDRIM_ID, SKYRIM_SE_ID]
+    TERRARIA_ID = 105600
+    TMODLOADER_ID = 1281930
 
-    SKYRIM_ID_ARR = [OLDRIM_ID, SKYRIM_SE_ID] # Combo ID: 0
+    # Array contains arrays of games that will be combined when user enables game combination
+    # First game in each array is the 'primary'. The playtime of the rest will be added to the first
+    # To add more games to combine all you need to do is add more arrays inside COMBO_GAME_ARR
+    COMBO_GAME_ARR =    [
+                        [OLDRIM_ID, SKYRIM_SE_ID],
+                        [TERRARIA_ID, TMODLOADER_ID]
+                        ]
+
 
 
     #----------------------------------------------------------------------#
 
 
     #-----------------------------PRIVATE----------------------------------#
-    def CheckComboGame(in_appid):
 
-        for i in range(len(SteamStatsCall.COMBO_GAME_ARR)):
-            if in_appid == SteamStatsCall.COMBO_GAME_ARR[i]:
-                return True, i
+    # Function that checks if the appid given as an argument is a game that can be combined with other games (I.E. Terraria can be combined with TModLoader)
+    # Returns True/False if game is a combo game, and gives the game's position in COMBO_GAME_ARR (gives 0 0 if false)
+    def CheckComboGame(self, in_appid):
+        for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):
+            for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):
+                if in_appid == SteamStatsCall.COMBO_GAME_ARR[outer_index][inner_index]:
+                    return True, outer_index, inner_index
+        
+        return False, 0, 0     
 
-        return False, 0
-
-    # Function that returns .json with data returned from a call to steam's api. Used in the RunCompareFetch function
+    # Function that returns .json with data returned from a call to steam's api. Used in the all fetch functions
     def GetAccountData(self, USER_STEAM_ID):
         url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"
         response = requests.get(url)
         response = response.json()
-        if self.combine_flag:
-            
-            index_arr = []
 
-            try:
-                count = 0
-                for game in response["response"]["games"]:
-                    test_id = game["appid"]
-                    combo_flag, combo_game_num = SteamStatsCall.CheckComboGame(test_id)
+        
+        try:
+            # If user has selected game combination, combine flag will be true and this will run
+            if self.combine_flag:
+                index_arr = []                                                                  # index_arr is initilized as a 2d array with the same size in  
+                #                                                                               # each array as COMBO_GAME_ARR. It is filled with 0's in each slot
+                for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):                   #
+                    index_arr.append([])                                                        #
+                    for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):  #
+                        index_arr[outer_index].append(0)                                        #
 
-                    if combo_flag:
-                        index_arr[combo_game_num] = count
-                        
-                    count = count + 1
+                
+                count = 0                                                                              # All games in the account are checked if they are a 
+                for game in response["response"]["games"]:                                             # combo game. If they are, the index of that game 
+                    test_id = game["appid"]                                                            # (it's position in the .json response) is saved in a 
+                    combo_flag, combo_type, combo_game = SteamStatsCall.CheckComboGame(test_id)        # slot in index_arr that matches the position of that game 
+                    #                                                                                  # in COMBO_GAME_ARR. I.E. if oldrim is found, it's position  
+                    if combo_flag:                                                                     # in the response will be saved in index_arr[0][0] becuase 
+                        index_arr[combo_type][combo_game] = count                                      # that is where oldrim's appid is in COMBO_GAME_ARR
+                    #                                                                                  #
+                    count = count + 1                                                                  #
+                
+                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):                                              # For each game in COMBO_GAME_ARR the index found previously
+                    total_playtime = 0                                                                                   # and storerd in index_arr is used to put the sum of all the
+                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # games in a type into the 'primary' game and then the 
+                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  # hour count and appid in the other games are set to 0
+                        #                                                                                                # 
+                        if game > 0:                                                                                     #
+                            response["response"]["games"][index_arr[game_type][game]]["appid"] = 0                       # FIXME: Need to find way to delete the whole game slot 
+                            response["response"]["games"][index_arr[game_type][game]]["playtime_forever"] = 0            #        instead of filling the data with 0's. It messes
+                    #                                                                                                    #        with the stats a bit. Finding a way to delete it
+                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime          #        was harder than anticipated though
+                
+        except:
+                print("Error in game combo")
 
-                skyrim_playtime =  response["response"]["games"][index_arr[0]]["playtime_forever"]
-                skyrim_playtime += response["response"]["games"][index_arr[1]]["playtime_forever"]
-
-                response["response"]["games"][index_arr[0]]["playtime_forever"] = skyrim_playtime
-                response["response"]["games"][index_arr[1]].pop()
-
-                except:
-                temp = 1 + 1
 
         return response
 
@@ -473,8 +498,8 @@ class SteamStatsCall:
     # Initilization function, does a lot
     def __init__(self, in_arr = list, MPGL_NUM = int, combine_flag = bool):
         self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
-        self.MPGL_NUM = MPGL_NUM
-        self.combine_flag = combine_flag
+        self.MPGL_NUM = MPGL_NUM                         # Saves MPGL_NUM (how many games in the Most played section) as its own variable
+        self.combine_flag = combine_flag                 # Saves combine_flag (wether or not to combine like games) as its own variable
 
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
@@ -498,9 +523,14 @@ class SteamStatsCall:
         self.compare_arr = self.RunCompareFetch()         # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
         self.most_played_arr = self.RunMostPlayedFetch()  # Makes API call to steam, gets list of most played games, returns array with most strings of most played games for each account
 
+        # FIXME These fill functions are very repetative and can be simplified into 1 fill function
+        #       that can be used for all 3 section. However to do that you will need to verify that 
+        #       each array (from the fetch functions) are oriented the same (rows / columns are the same)
+        #       and if they are not, it's gonna be a whole thing getting them sorted
         self.fillOverviewEmbedArr()       # Creates all the pages (embeds) for the overview section, saves them in page_arr_over
         self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
         self.fillMostPlayedGamesEmbeds()  # Creates all the pages (embeds) for the Most Played Games section, saves them in page_arr_MPGL
+
         self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for all sections
 
     #----------------------------------------------------------------------#

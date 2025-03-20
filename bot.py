@@ -7,6 +7,8 @@ CHANNEL_ID = 1230976971996008478
     - Add more descriptive error messages for class logic failing. Catch and output exception?
     * Add user input for number of games in MPGL
     - Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
+        * Basic Functionality
+        - Delete game slot instead of filling with zero's
     - Add spill over mechanic for all(?) sections
     - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
 
@@ -44,7 +46,7 @@ async def getUserInput(user_msg):
 
         valid_input = True
 
-        embedVar = discord.Embed(title="How many most played games would you like to display?", description="", color=EMBED_INPUT_COLOR)
+        embedVar = discord.Embed(title="How many most played games would you like to display?", description="Please wait for all numbers to appear", color=EMBED_INPUT_COLOR)
         await bot_msg.edit(embed = embedVar)
         await bot_msg.add_reaction('1️⃣')
         await bot_msg.add_reaction('2️⃣')
@@ -169,7 +171,7 @@ async def on_message(message):
             await msg.edit(embed= temp_embed)
             
             try:
-                temp_call = SteamStatsCall(input_arr, num_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 
+                temp_call = SteamStatsCall(input_arr, num_games, combine_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 
 
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
