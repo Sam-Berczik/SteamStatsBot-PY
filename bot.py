@@ -5,8 +5,10 @@ CHANNEL_ID = 1230976971996008478
 
     - Simplify fill functions into 1 function
     - Add more descriptive error messages for class logic failing. Catch and output exception?
-    - Add user input for number of games in MPGL
+    * Add user input for number of games in MPGL
     - Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
+        * Basic Functionality
+        - Delete game slot instead of filling with zero's
     - Add spill over mechanic for all(?) sections
     - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
 
@@ -44,7 +46,7 @@ async def getUserInput(user_msg):
 
         valid_input = True
 
-        embedVar = discord.Embed(title="How many most played games would you like to display?", description="", color=EMBED_INPUT_COLOR)
+        embedVar = discord.Embed(title="How many most played games would you like to display?", description="Please wait for all numbers to appear", color=EMBED_INPUT_COLOR)
         await bot_msg.edit(embed = embedVar)
         await bot_msg.add_reaction('1️⃣')
         await bot_msg.add_reaction('2️⃣')
@@ -61,29 +63,29 @@ async def getUserInput(user_msg):
                 return user_msg == bot_msg
 
         try:
-            reaction, user = await client.wait_for('reaction_add', timeout=15.0)
+            reaction, user = await client.wait_for('reaction_add', timeout=30.0)
 
             await bot_msg.clear_reactions()
 
-            if reaction == '1️⃣':
+            if reaction.emoji == "1️⃣":
                 num_games = 1
-            elif reaction == '2️⃣':
+            elif reaction.emoji == "2️⃣":
                 num_games = 2
-            elif reaction == '3️⃣':
+            elif reaction.emoji == '3️⃣':
                 num_games = 3
-            elif reaction == '4️⃣':
+            elif reaction.emoji == '4️⃣':
                 num_games = 4
-            elif reaction == '5️⃣':
+            elif reaction.emoji == '5️⃣':
                 num_games = 5
-            elif reaction == '6️⃣':
+            elif reaction.emoji == '6️⃣':
                 num_games = 6
-            elif reaction == '7️⃣':
+            elif reaction.emoji == '7️⃣':
                 num_games = 7
-            elif reaction == '8️⃣':
+            elif reaction.emoji == '8️⃣':
                 num_games = 8
-            elif reaction == '9️⃣':
+            elif reaction.emoji == '9️⃣':
                 num_games = 9
-            elif reaction == '🔟':
+            elif reaction.emoji == '🔟':
                 num_games = 10
             else:
                 error_embed = discord.Embed(title="Reaction not recognized please try again", description="", color=EMBED_INPUT_COLOR)
@@ -93,21 +95,50 @@ async def getUserInput(user_msg):
                 time.sleep(5)
 
         except asyncio.TimeoutError:
-            error_embed = discord.Embed(title="Timeout error, please try again", description="", color=EMBED_INPUT_COLOR)
+            error_embed = discord.Embed(title=f"Timeout error, using default ({num_games})", description="", color=EMBED_INPUT_COLOR)
 
             await bot_msg.edit(embed = error_embed)
 
             await bot_msg.clear_reactions()
-        else:
-            print("Get num most played games error")
 
-    return bot_msg, num_games
+    combine = False
 
+    valid_input = False
+    while(not valid_input):
 
+        valid_input = True
 
+        embedVar = discord.Embed(title="Combine like games?", description="Ex: Original skyrim + skyrim special edition -> skyrim", color=EMBED_INPUT_COLOR)
+        await bot_msg.edit(embed= embedVar)
 
-    
+        await bot_msg.add_reaction('✅')
+        await bot_msg.add_reaction('❌')
 
+        try:
+            reaction, user = await client.wait_for('reaction_add', timeout=30.0)
+
+            await bot_msg.clear_reactions()
+
+            if reaction.emoji == '✅':
+                combine = True
+            elif reaction.emoji == '❌':
+                combine = False
+            else:
+                valid_input = False
+
+                error_embed = discord.Embed(title="Reaction not recognized please try again", description="", color=EMBED_INPUT_COLOR)
+
+                await bot_msg.edit(embed=error_embed)
+                valid_input = False
+                time.sleep(5)
+        except:
+            error_embed = discord.Embed(title="Timeout error, using default (Don't combine)", description="", color=EMBED_INPUT_COLOR)
+
+            await bot_msg.edit(embed = error_embed)
+
+            await bot_msg.clear_reactions()
+
+    return bot_msg, num_games, combine
 
 
 # Prints message to console to say it succesfully initilized
@@ -130,12 +161,19 @@ async def on_message(message):
         if (input_arr[0] == "error"):                                                        # Error check, decodeNames returns array with only "error" and the name    
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
-            
-            embedVar = discord.Embed(title="Generating...", description="", color=EMBED_STAT_COLOR)
-            msg = await message.channel.send(embed= embedVar)
+
+
+            msg, num_games, combine_games = await getUserInput(message)
+
+            print(combine_games)
+
+            temp_embed = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
+
+            await msg.edit(embed= temp_embed)
+
             
             try:
-                temp_call = SteamStatsCall(input_arr)                         # creates SteamStatsCall class with the name & id array from decodeNames 
+                temp_call = SteamStatsCall(input_arr, num_games, combine_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 
 
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
@@ -147,12 +185,28 @@ async def on_message(message):
                 await message.channel.send(content = "Error generating stats or filling embeds")
             
 
+
 # Page swtiching logic
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
+
+
     if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
 
-        await reaction.message.clear_reactions()
+        is_stat_block = False
+
+        try:                                                                # Checks for the 'Stat' in the beginning of the footer in the embed, will set is_stat_block to true
+            check_embed_footer = reaction.message.embeds[0].footer.text     # is_stat_block will remain false and the program will assume the reacted message is not a stat call block
+            check_embed_footer = check_embed_footer.split()                 # if either the first word of the footer is not 'Stat' or if it encounters an error while trying to get and
+            check_embed_footer = check_embed_footer[0]                      # compare the footer, i.e. the message doesnt contain an embed or the embed doesn't contain a footer
+#                                                                           #
+            if check_embed_footer == "Stat":                                #
+                is_stat_block = True                                        #
+            else:                                                           #
+                is_stat_block = False                                       #
+        except:                                                             #
+            is_stat_block = False                                           #
+
 
         embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
         embed_id = embed_id.split()                                              # ease of use

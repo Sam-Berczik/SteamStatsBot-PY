@@ -2,10 +2,20 @@ import requests
 import discord
 import pprint
 
+
+def checkArr(in_arr, in_elmt):
+
+    for i in range(len(in_arr)):
+        if in_arr[i] == in_elmt:
+            return True
+    
+    return False
+
+
+
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
     API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
-    MPGL_NUM = 10
 
     # Makes an API call to get a list of all games on Steam
     game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
@@ -13,29 +23,93 @@ class SteamStatsCall:
     game_list_Data = game_list_Response.json()
 
     # Creates a dictionary that maps appids to game names
-    # FIXME: Ongoing issue with the request to steam not actually returning all games in it, causing issues when trying to look up appids
-    #        I think this is an issue on steam's end but I am unsure. Its recomended that you use a try-except statement whenever 
-    #        looking up a game name in the dictionary
+    # FIXME: Ongoing issue with the request to steam not actually returning a dictionary with all games in it, causing issues 
+    #        when trying to look up appidsI think this is an issue on steam's end but I am unsure. Its recomended that you use  
+    #        a try-except statement whenever looking up a game name in the dictionary
     game_dict = {}
     for game_list_Game in game_list_Data["applist"]["apps"]:
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]   
 
     next_footer_id = 0
 
-    EMBED_STAT_COLOR = 0x0099FF
-
+    EMBED_STAT_COLOR = 0x0099FF      
     EMBED_INPUT_COLOR = 0x89f336
+
+    OLDRIM_ID = 72850
+    SKYRIM_SE_ID = 489830
+
+    TERRARIA_ID = 105600
+    TMODLOADER_ID = 1281930
+
+    # Array contains arrays of games that will be combined when user enables game combination
+    # First game in each array is the 'primary'. The playtime of the rest will be added to the first
+    # To add more games to combine all you need to do is add more arrays inside COMBO_GAME_ARR
+    COMBO_GAME_ARR =    [
+                        [OLDRIM_ID, SKYRIM_SE_ID],
+                        [TERRARIA_ID, TMODLOADER_ID]
+                        ]
+
 
 
     #----------------------------------------------------------------------#
 
 
     #-----------------------------PRIVATE----------------------------------#
-    # Function that returns .json with data returned from a call to steam's api. Used in the RunCompareFetch function
+
+    # Function that checks if the appid given as an argument is a game that can be combined with other games (I.E. Terraria can be combined with TModLoader)
+    # Returns True/False if game is a combo game, and gives the game's position in COMBO_GAME_ARR (gives 0 0 if false)
+    def CheckComboGame(self, in_appid):
+        for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):
+            for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):
+                if in_appid == SteamStatsCall.COMBO_GAME_ARR[outer_index][inner_index]:
+                    return True, outer_index, inner_index
+        
+        return False, 0, 0     
+
+    # Function that returns .json with data returned from a call to steam's api. Used in the all fetch functions
     def GetAccountData(self, USER_STEAM_ID):
         url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"
         response = requests.get(url)
-        return response.json()
+        response = response.json()
+
+        
+        try:
+            # If user has selected game combination, combine flag will be true and this will run
+            if self.combine_flag:
+                index_arr = []                                                                  # index_arr is initilized as a 2d array with the same size in  
+                #                                                                               # each array as COMBO_GAME_ARR. It is filled with 0's in each slot
+                for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):                   #
+                    index_arr.append([])                                                        #
+                    for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):  #
+                        index_arr[outer_index].append(0)                                        #
+
+                
+                count = 0                                                                              # All games in the account are checked if they are a 
+                for game in response["response"]["games"]:                                             # combo game. If they are, the index of that game 
+                    test_id = game["appid"]                                                            # (it's position in the .json response) is saved in a 
+                    combo_flag, combo_type, combo_game = SteamStatsCall.CheckComboGame(test_id)        # slot in index_arr that matches the position of that game 
+                    #                                                                                  # in COMBO_GAME_ARR. I.E. if oldrim is found, it's position  
+                    if combo_flag:                                                                     # in the response will be saved in index_arr[0][0] becuase 
+                        index_arr[combo_type][combo_game] = count                                      # that is where oldrim's appid is in COMBO_GAME_ARR
+                    #                                                                                  #
+                    count = count + 1                                                                  #
+                
+                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):                                              # For each game in COMBO_GAME_ARR the index found previously
+                    total_playtime = 0                                                                                   # and storerd in index_arr is used to put the sum of all the
+                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # games in a type into the 'primary' game and then the 
+                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  # hour count and appid in the other games are set to 0
+                        #                                                                                                # 
+                        if game > 0:                                                                                     #
+                            response["response"]["games"][index_arr[game_type][game]]["appid"] = 0                       # FIXME: Need to find way to delete the whole game slot 
+                            response["response"]["games"][index_arr[game_type][game]]["playtime_forever"] = 0            #        instead of filling the data with 0's. It messes
+                    #                                                                                                    #        with the stats a bit. Finding a way to delete it
+                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime          #        was harder than anticipated though
+                
+        except:
+                print("Error in game combo")
+
+
+        return response
 
     # Takes in a steam user id and returns a list of statistics
     def GetGameData(self, USER_STEAM_ID):                                                                                                               
@@ -194,7 +268,7 @@ class SteamStatsCall:
         num_col_arr = ["Number:"]
         return_arr = []
 
-        for i in range(SteamStatsCall.MPGL_NUM):
+        for i in range(self.MPGL_NUM):
             num_col_arr.append(f"{i + 1}:")
 
         return_arr.append(num_col_arr)
@@ -220,7 +294,7 @@ class SteamStatsCall:
 
             top_games_by_playtime = [[max_time, max_time_name]]
 
-            for i in range(SteamStatsCall.MPGL_NUM - 1):
+            for i in range(self.MPGL_NUM - 1):
                 local_max_time = 0
                 local_max_time_id = 0
 
@@ -233,6 +307,7 @@ class SteamStatsCall:
 
                             local_max_time = game_playtime
                             local_max_time_id = game["appid"]
+
                 if local_max_time_id == 489830:
                     local_max_name = "Skyrim SE"
                 else:
@@ -240,12 +315,13 @@ class SteamStatsCall:
                         local_max_name = SteamStatsCall.game_dict[local_max_time_id]
                     except:
                         local_max_name = f"ID: {local_max_time_id}"
+                    
 
                 top_games_by_playtime.append([local_max_time, local_max_name])
 
             MPGL_user_arr = [self.in_arr[user][1]]
 
-            for i in range(SteamStatsCall.MPGL_NUM):
+            for i in range(self.MPGL_NUM):
                 MPGL_user_arr.append(f"{top_games_by_playtime[i][1]}; {(top_games_by_playtime[i][0]) // 60}")
 
             return_arr.append(MPGL_user_arr)
@@ -254,7 +330,6 @@ class SteamStatsCall:
 
     # FIXME: All fill functions could be replaced with 1 fill function that resues the same logic for all,   
     #        will probably need to change the structure of some of the arrays to make them universal
-
     # Creates embeds for all pages for the overview section, pulls data from overview_arr
     def fillOverviewEmbedArr(self):
         barrier_string = "//--------------------Account-Overviews--------------------//"
@@ -264,7 +339,7 @@ class SteamStatsCall:
         
         if len(self.in_arr) == 1:
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False)
 
             # Creates lable coloumn field that should be on every page
@@ -280,7 +355,7 @@ class SteamStatsCall:
             for pages in range(1, num_pages + 1):
 
                 embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+                embedVar.set_footer(text=self.footer_str)    
                 embedVar.add_field(name=barrier_string, value="", inline=False)
                 
                 # Creates lable coloumn field that should be on every page
@@ -312,7 +387,7 @@ class SteamStatsCall:
 
         if (len(self.in_arr) == 1):
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False)  
 
             for col in range(0, 2):
@@ -328,7 +403,7 @@ class SteamStatsCall:
         else: 
             for pages in range(1, num_pages + 1):
                 embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.set_footer(text=self.footer_str)  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
                 # Creates lable coloumn field that should be on every page
@@ -358,13 +433,13 @@ class SteamStatsCall:
 
         if (len(self.in_arr) == 1):
             embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=f"Call ID: {self.footer_id}")    
+            embedVar.set_footer(text=self.footer_str)    
             embedVar.add_field(name=barrier_string, value="", inline=False) 
 
 
             for col in range(0, 2):
                 col_string = ""
-                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                for row in range(1, self.MPGL_NUM + 1):
                     col_string = col_string + str(self.most_played_arr[col][row])
                     col_string = col_string + "\n"
                 
@@ -375,13 +450,13 @@ class SteamStatsCall:
         else: 
             for pages in range(1, num_pages + 1):
                 embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=f"Call ID: {self.footer_id}")  
+                embedVar.set_footer(text=self.footer_str)  
                 embedVar.add_field(name=barrier_string, value="", inline=False)
 
 
                 # Creates lable coloumn field that should be on every page
                 col_string = ""
-                for row in range(1, SteamStatsCall.MPGL_NUM + 1):
+                for row in range(1, self.MPGL_NUM + 1):
                     col_string = col_string + self.most_played_arr[0][row]
                     col_string = col_string + "\n"
                 
@@ -390,7 +465,7 @@ class SteamStatsCall:
 
                 for col in range(pages, pages + 2):
                     col_string = ""
-                    for row in range (1, SteamStatsCall.MPGL_NUM + 1):
+                    for row in range (1, self.MPGL_NUM + 1):
                         col_string = col_string + self.most_played_arr[col][row]
                         col_string = col_string + "\n"
                     embedVar.add_field(name= self.most_played_arr[col][0], value=col_string, inline=True)
@@ -421,10 +496,15 @@ class SteamStatsCall:
             self.updateCurrPage()
     
     # Initilization function, does a lot
-    def __init__(self, in_arr = list):
+    def __init__(self, in_arr = list, MPGL_NUM = int, combine_flag = bool):
         self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
+        self.MPGL_NUM = MPGL_NUM                         # Saves MPGL_NUM (how many games in the Most played section) as its own variable
+        self.combine_flag = combine_flag                 # Saves combine_flag (wether or not to combine like games) as its own variable
+
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
+
+        self.footer_str = f"Stat Call ID: {self.footer_id}" # Variable used for stat call block footers, important for page switch logic in the bot file
 
         self.curr_page_num = 0 # Keeps track of current page number, common for all sections
 
@@ -443,9 +523,14 @@ class SteamStatsCall:
         self.compare_arr = self.RunCompareFetch()         # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
         self.most_played_arr = self.RunMostPlayedFetch()  # Makes API call to steam, gets list of most played games, returns array with most strings of most played games for each account
 
+        # FIXME These fill functions are very repetative and can be simplified into 1 fill function
+        #       that can be used for all 3 section. However to do that you will need to verify that 
+        #       each array (from the fetch functions) are oriented the same (rows / columns are the same)
+        #       and if they are not, it's gonna be a whole thing getting them sorted
         self.fillOverviewEmbedArr()       # Creates all the pages (embeds) for the overview section, saves them in page_arr_over
         self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
         self.fillMostPlayedGamesEmbeds()  # Creates all the pages (embeds) for the Most Played Games section, saves them in page_arr_MPGL
+
         self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for all sections
 
     #----------------------------------------------------------------------#
