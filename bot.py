@@ -162,6 +162,7 @@ async def on_message(message):
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
 
+
             msg, num_games, combine_games = await getUserInput(message)
 
             print(combine_games)
@@ -169,6 +170,7 @@ async def on_message(message):
             temp_embed = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
 
             await msg.edit(embed= temp_embed)
+
             
             try:
                 temp_call = SteamStatsCall(input_arr, num_games, combine_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 
@@ -188,6 +190,7 @@ async def on_message(message):
 @client.event
 async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
 
+
     if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
 
         is_stat_block = False
@@ -205,26 +208,23 @@ async def on_reaction_add(reaction, user):                                      
             is_stat_block = False                                           #
 
 
-        if (is_stat_block):
-            await reaction.message.clear_reactions()
-
-            embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-            embed_id = embed_id.split()                                              # ease of use
-            embed_id = int(embed_id[-1])
+        embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
+        embed_id = embed_id.split()                                              # ease of use
+        embed_id = int(embed_id[-1])
 
 
-            if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
-                call_arr[embed_id].PageRight()
-                
-
-            if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
-                call_arr[embed_id].PageLeft()
-
-            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+        if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
+            call_arr[embed_id].PageRight()
             
-                    
-            await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
-            await reaction.message.add_reaction('➡️')
+
+        if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
+            call_arr[embed_id].PageLeft()
+
+        await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+        
+                
+        await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
+        await reaction.message.add_reaction('➡️')
 
 client.run(BOT_TOKEN)
 
