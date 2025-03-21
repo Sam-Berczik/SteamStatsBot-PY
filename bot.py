@@ -5,10 +5,10 @@ CHANNEL_ID = 1230976971996008478
 
     - Simplify fill functions into 1 function
     - Add more descriptive error messages for class logic failing. Catch and output exception?
-    * Add user input for number of games in MPGL
-    - Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
-        * Basic Functionality
-        - Delete game slot instead of filling with zero's
+    X Add user input for number of games in MPGL
+    X Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
+        X Basic Functionality
+        X Delete game slot instead of filling with zero's
     - Add spill over mechanic for all(?) sections
     - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
 
@@ -165,7 +165,6 @@ async def on_message(message):
 
             msg, num_games, combine_games = await getUserInput(message)
 
-            print(combine_games)
 
             temp_embed = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
 
@@ -209,23 +208,24 @@ async def on_reaction_add(reaction, user):                                      
 
         await reaction.message.clear_reactions()
 
-        embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-        embed_id = embed_id.split()                                              # ease of use
-        embed_id = int(embed_id[-1])
+        if is_stat_block:
+            embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
+            embed_id = embed_id.split()                                              # ease of use
+            embed_id = int(embed_id[-1])
 
 
-        if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
-            call_arr[embed_id].PageRight()
-            
-
-        if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
-            call_arr[embed_id].PageLeft()
-
-        await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
-        
+            if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
+                call_arr[embed_id].PageRight()
                 
-        await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
-        await reaction.message.add_reaction('➡️')
+
+            if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
+                call_arr[embed_id].PageLeft()
+
+            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
+            
+                    
+            await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
+            await reaction.message.add_reaction('➡️')
 
 client.run(BOT_TOKEN)
 

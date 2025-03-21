@@ -3,13 +3,6 @@ import discord
 import pprint
 
 
-def checkArr(in_arr, in_elmt):
-
-    for i in range(len(in_arr)):
-        if in_arr[i] == in_elmt:
-            return True
-    
-    return False
 
 
 
@@ -59,13 +52,9 @@ class SteamStatsCall:
     # Function that checks if the appid given as an argument is a game that can be combined with other games (I.E. Terraria can be combined with TModLoader)
     # Returns True/False if game is a combo game, and gives the game's position in COMBO_GAME_ARR (gives 0 0 if false)
     def CheckComboGame(self, in_appid):
-        print("Error 2.11")
         for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):
-            print("Error 2.12")
             for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):
-                print("Error 2.13")
                 if in_appid == SteamStatsCall.COMBO_GAME_ARR[outer_index][inner_index]:
-                    print("Error 2.14")
                     return True, outer_index, inner_index
         
         return False, 0, 0     
@@ -76,42 +65,40 @@ class SteamStatsCall:
         response = requests.get(url)
         response = response.json()
 
-        print("Error 0")
         try:
             # If user has selected game combination, combine flag will be true and this will run
             if self.combine_flag:
                 index_arr = []                                                                  # index_arr is initilized as a 2d array with the same size in  
-                print("Error 1")
                 #                                                                               # each array as COMBO_GAME_ARR. It is filled with 0's in each slot
                 for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):                   #
                     index_arr.append([])                                                        #
                     for inner_index in range(len(SteamStatsCall.COMBO_GAME_ARR[outer_index])):  #
                         index_arr[outer_index].append(0)                                        #
 
-                print("Error 2")
                 count = 0                                                                              # All games in the account are checked if they are a 
                 for game in response["response"]["games"]:                                             # combo game. If they are, the index of that game 
                     test_id = game["appid"]                                                            # (it's position in the .json response) is saved in a 
-                    print("Error 2.1")
-                    combo_flag, combo_type, combo_game = self.CheckComboGame(test_id)        # slot in index_arr that matches the position of that game 
+                    
+                    
+                    
+                    combo_flag, combo_type, combo_game = self.CheckComboGame(test_id)                  # slot in index_arr that matches the position of that game 
                     #                                                                                  # in COMBO_GAME_ARR. I.E. if oldrim is found, it's position  
-                    print("Error 2.2")
                     if combo_flag:                                                                     # in the response will be saved in index_arr[0][0] becuase 
                         index_arr[combo_type][combo_game] = count                                      # that is where oldrim's appid is in COMBO_GAME_ARR
-                    print("Error 2.3")
                     #                                                                                  #
                     count = count + 1                                                                  #
-                print("Error 3")
                 for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):                                              # For each game in COMBO_GAME_ARR the index found previously
                     total_playtime = 0                                                                                   # and storerd in index_arr is used to put the sum of all the
-                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # games in a type into the 'primary' game and then the 
-                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  # hour count and appid in the other games are set to 0
-                        #                                                                                                # 
-                        if game > 0:                                                                                     #
-                            response["response"]["games"][index_arr[game_type][game]]["appid"] = 0                       # FIXME: Need to find way to delete the whole game slot 
-                            response["response"]["games"][index_arr[game_type][game]]["playtime_forever"] = 0            #        instead of filling the data with 0's. It messes
-                    #                                                                                                    #        with the stats a bit. Finding a way to delete it
-                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime          #        was harder than anticipated though
+                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # games in a type into the 'primary' game
+                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  
+
+                        if game > 0:                                                                                     
+                            response["response"]["games"].pop(index_arr[game_type][game])
+                    #                                                                                                    
+                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime
+
+                    try:
+                        print("")
                 
         except:
                 print("Error in game combo")
