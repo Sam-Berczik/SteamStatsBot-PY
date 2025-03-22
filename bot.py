@@ -9,6 +9,10 @@ CHANNEL_ID = 1230976971996008478
     X Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
         X Basic Functionality
         X Delete game slot instead of filling with zero's
+    - Fix missing game names issue
+        X Try using pre-downloaded json -> Succesfully used file, still missing names
+        - Make seperate code that updates game_list json
+            - Makes multiple calls and updates file with games missing from previous calls 
     - Add spill over mechanic for all(?) sections
     - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
 
@@ -19,7 +23,6 @@ import discord
 import asyncio
 import time
 
-#from NameDecoder import *
 from SteamStatsFunc import *
 from SteamStatsClass import *
 
@@ -172,7 +175,7 @@ async def on_message(message):
 
             
             try:
-                temp_call = SteamStatsCall(input_arr, num_games, combine_games)                         # creates SteamStatsCall class with the name & id array from decodeNames 
+                temp_call = SteamStatsCall(input_arr, num_games, combine_games)     # creates SteamStatsCall class with the name & id array from decodeNames 
 
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
@@ -187,19 +190,19 @@ async def on_message(message):
 
 # Page swtiching logic
 @client.event
-async def on_reaction_add(reaction, user):                                       # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
+async def on_reaction_add(reaction, user):     # Triggered whenever reaction is added to a message in discord, creates reaction and user variables
 
-
-    if (user != client.user) and (reaction.message.author == client.user):       # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
+    # Checks that 1; the user that made the reaction isn't itself, and 2; the message was sent by itself
+    if (user != client.user) and (reaction.message.author == client.user):     
 
         is_stat_block = False
 
-        try:                                                                # Checks for the 'Stat' in the beginning of the footer in the embed, will set is_stat_block to true
-            check_embed_footer = reaction.message.embeds[0].footer.text     # is_stat_block will remain false and the program will assume the reacted message is not a stat call block
-            check_embed_footer = check_embed_footer.split()                 # if either the first word of the footer is not 'Stat' or if it encounters an error while trying to get and
-            check_embed_footer = check_embed_footer[0]                      # compare the footer, i.e. the message doesnt contain an embed or the embed doesn't contain a footer
-#                                                                           #
-            if check_embed_footer == "Stat":                                #
+        try:                                                                # Checks for the 'Stat' in the beginning of the footer in the embed,
+            check_embed_footer = reaction.message.embeds[0].footer.text     # will set is_stat_block to true is_stat_block will remain false and 
+            check_embed_footer = check_embed_footer.split()                 # the program will assume the reacted message is not a stat call block 
+            check_embed_footer = check_embed_footer[0]                      # if either the first word of the footer is not 'Stat' or if it
+#                                                                           # encounters an error while trying to get and compare the footer, i.e. 
+            if check_embed_footer == "Stat":                                # the message doesnt contain an embed or the embed doesn't contain a footer
                 is_stat_block = True                                        #
             else:                                                           #
                 is_stat_block = False                                       #
@@ -209,9 +212,9 @@ async def on_reaction_add(reaction, user):                                      
         await reaction.message.clear_reactions()
 
         if is_stat_block:
-            embed_id = reaction.message.embeds[0].footer.text                        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
-            embed_id = embed_id.split()                                              # ease of use
-            embed_id = int(embed_id[-1])
+            embed_id = reaction.message.embeds[0].footer.text        # Grabs the ID of the embed that an arrow was clicked on, puts that ID in the embed_id variable for 
+            embed_id = embed_id.split()                              # ease of use
+            embed_id = int(embed_id[-1])                             #
 
 
             if reaction.emoji == '➡️':                    # Checks for right arrow, calls the overPageRight function of the call 
@@ -221,8 +224,8 @@ async def on_reaction_add(reaction, user):                                      
             if reaction.emoji == '⬅️':                    # Checks for left arrow, calls the overPageLeft function of the call
                 call_arr[embed_id].PageLeft()
 
-            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have changed when the overPageRight or overPageLeft funciton was called
-            
+            await reaction.message.edit(embeds=call_arr[embed_id].curr_pages)     # Replaces the embed with the new current overview page, should have 
+            #                                                                     # changed when the overPageRight or overPageLeft funciton was called
                     
             await reaction.message.add_reaction('⬅️')    # Removes all reactions and adds  them again, so that the user doesn't have to unreact to change the page again
             await reaction.message.add_reaction('➡️')

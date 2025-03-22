@@ -1,5 +1,6 @@
 import requests
 import discord
+import json
 import pprint
 
 
@@ -11,17 +12,24 @@ class SteamStatsCall:
     API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
 
     # Makes an API call to get a list of all games on Steam
+    '''
     game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
     game_list_Response = requests.get(game_list_Url)
     game_list_Data = game_list_Response.json()
+    '''
+    
+    with open("game_list.json", encoding="utf8") as game_list_file:
+        game_list_Data = json.load(game_list_file)
 
     # Creates a dictionary that maps appids to game names
     # FIXME: Ongoing issue with the request to steam not actually returning a dictionary with all games in it, causing issues 
     #        when trying to look up appidsI think this is an issue on steam's end but I am unsure. Its recomended that you use  
-    #        a try-except statement whenever looking up a game name in the dictionary
+    #        a try-except statement whenever looking up a game name in the dictionary 
     game_dict = {}
     for game_list_Game in game_list_Data["applist"]["apps"]:
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]   
+    
+
 
     next_footer_id = 0
 
@@ -41,8 +49,6 @@ class SteamStatsCall:
                         [OLDRIM_ID, SKYRIM_SE_ID],
                         [TERRARIA_ID, TMODLOADER_ID]
                         ]
-
-
 
     #----------------------------------------------------------------------#
 
@@ -79,27 +85,26 @@ class SteamStatsCall:
                 for game in response["response"]["games"]:                                             # combo game. If they are, the index of that game 
                     test_id = game["appid"]                                                            # (it's position in the .json response) is saved in a 
                     
-                    
-                    
                     combo_flag, combo_type, combo_game = self.CheckComboGame(test_id)                  # slot in index_arr that matches the position of that game 
                     #                                                                                  # in COMBO_GAME_ARR. I.E. if oldrim is found, it's position  
                     if combo_flag:                                                                     # in the response will be saved in index_arr[0][0] becuase 
                         index_arr[combo_type][combo_game] = count                                      # that is where oldrim's appid is in COMBO_GAME_ARR
                     #                                                                                  #
                     count = count + 1                                                                  #
-                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):                                              # For each game in COMBO_GAME_ARR the index found previously
-                    total_playtime = 0                                                                                   # and storerd in index_arr is used to put the sum of all the
-                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # games in a type into the 'primary' game
-                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  
+               
+                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):                                              # For each game in COMBO_GAME_ARR the index 
+                    total_playtime = 0                                                                                   # found previously and storerd in index_arr 
+                    for game in range(len(SteamStatsCall.COMBO_GAME_ARR[game_type])):                                    # is used to put the sum of all the games 
+                        total_playtime += response["response"]["games"][index_arr[game_type][game]]["playtime_forever"]  # in a type into the 'primary' game
+                        #                                                                                                #
+                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime          #
 
-                        if game > 0:                                                                                     
-                            response["response"]["games"].pop(index_arr[game_type][game])
-                    #                                                                                                    
-                    response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime
-
-                    try:
-                        print("")
-                
+                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):              # Goes back through each game and deletes the extra (not primary) games.
+                    for game in range(1, len(SteamStatsCall.COMBO_GAME_ARR[game_type])): # Has to be done here after the other for loop becuase the index array is 
+                        response["response"]["games"].pop(index_arr[game_type][game])    # based on position so if some game are removed it will get messed up.
+        
+        # If an error is encountered while trying to combine games this error is printed to console, 
+        # and the unedited (or partially edited depending on when the error occurs) version is returned
         except:
                 print("Error in game combo")
 
@@ -107,8 +112,8 @@ class SteamStatsCall:
         return response
 
     # Takes in a steam user id and returns a list of statistics
-    def GetGameData(self, USER_STEAM_ID):                                                                                                               
-        data = self.GetAccountData(USER_STEAM_ID)                                                                                                                       
+    def GetGameData(self, USER_STEAM_ID):
+        data = self.GetAccountData(USER_STEAM_ID)
 
         num_games = data["response"]["game_count"]          # Grabs game_count from .json data response
 
