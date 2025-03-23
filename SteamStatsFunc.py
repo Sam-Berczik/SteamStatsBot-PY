@@ -1,5 +1,5 @@
 import requests
-import pprint
+from pprint import pprint
 
 API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
 
@@ -90,7 +90,7 @@ def decodeNames(in_arr):
 
                 out_arr[i] = [acc_lookup_id, in_arr[i]]
 
-                pprint.pprint(acc_loopup_data)
+                pprint(acc_loopup_data)
             except:    
                 error_arr.append(in_arr[i])
                 return error_arr

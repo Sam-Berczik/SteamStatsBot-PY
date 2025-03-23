@@ -22,6 +22,7 @@ CHANNEL_ID = 1230976971996008478
 import discord
 import asyncio
 import time
+from pprint import pprint
 
 from SteamStatsFunc import *
 from SteamStatsClass import *
@@ -160,6 +161,7 @@ async def on_message(message):
 
         input_arr = decodeNames(input)                   # Sends the names from the messages to decodeNames function (Found in SteamStatsFunc file)
 #                                                        # Returns array with Name and steam user ids for each person
+
 
         if (input_arr[0] == "error"):                                                        # Error check, decodeNames returns array with only "error" and the name    
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 

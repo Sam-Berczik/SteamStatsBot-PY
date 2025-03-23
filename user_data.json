@@ -1,6 +1,6 @@
 {
     "response": {
-        "success": 42,
-        "message": "No match"
+        "steamid": "76561198166588077",
+        "success": 1
     }
 }

@@ -1,10 +1,10 @@
 import requests
-import pprint
+from pprint import pprint
 import json
 
 API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
 
-NAME = "bmonster383"
+NAME = "thecaitycat811"
 
 acc_lookup_url = f"http://api.steampowered.com/ISteamUser/ResolveVanityURL/v0001/?key={API_KEY}&vanityurl={NAME}"
 acc_lookup_response = requests.get(acc_lookup_url)

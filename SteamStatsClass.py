@@ -1,7 +1,7 @@
 import requests
 import discord
 import json
-import pprint
+from pprint import pprint
 
 
 
