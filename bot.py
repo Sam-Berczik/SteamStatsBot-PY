@@ -3,7 +3,7 @@ CHANNEL_ID = 1230976971996008478
 
 ''' To-Do List:
 
-    - Simplify fill functions into 1 function
+    X Simplify fill functions into 1 function
     - Add more descriptive error messages for class logic failing. Catch and output exception?
     X Add user input for number of games in MPGL
     X Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
@@ -34,17 +34,27 @@ client = discord.Client(intents=intents)
 call_arr = []
 
 EMBED_STAT_COLOR = 0x0099FF
-
 EMBED_INPUT_COLOR = 0x89f336
 
+#---------------------------#
+DEBUG = True
+DEBUG_NUM_MOST_PLAYED = 10  
+DEBUG_GAME_COMBO = True
+#---------------------------#
 
+# Acquires user choice for number of most played games and game combination
 async def getUserInput(user_msg):
+    # Defualt value
     num_games = 5
 
+    # Embed used to show user choice mode is working
     embedVar = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
 
+    # Sends above embed
     bot_msg = await user_msg.channel.send(embed = embedVar)
 
+    # Repeats until valid input is detected. Will register as invalid if user adds a random reaction, if the user waits to 
+    # long or if another error is detected it will continue with defualt value (Currently defualt is 5, is set on line 48)
     valid_input = False
     while(not valid_input):
 
@@ -144,7 +154,6 @@ async def getUserInput(user_msg):
 
     return bot_msg, num_games, combine
 
-
 # Prints message to console to say it succesfully initilized
 @client.event
 async def on_ready():
@@ -166,9 +175,15 @@ async def on_message(message):
         if (input_arr[0] == "error"):                                                        # Error check, decodeNames returns array with only "error" and the name    
             await message.channel.send(f"Error: Could not assign ID to {input_arr[1]}")      # that didn't work in it when it can't assign an id and name to an input. 
         else:
+            msg = 0
 
-
-            msg, num_games, combine_games = await getUserInput(message)
+            if DEBUG:
+                num_games = DEBUG_NUM_MOST_PLAYED
+                combine_games = DEBUG_GAME_COMBO
+                embedVar = discord.Embed(title="Debug enabled, using defualt values", description="", color=EMBED_INPUT_COLOR)
+                msg = await message.channel.send(embed = embedVar)
+            else:
+                msg, num_games, combine_games = await getUserInput(message)
 
 
             temp_embed = discord.Embed(title="Generating...", description="", color=EMBED_INPUT_COLOR)
