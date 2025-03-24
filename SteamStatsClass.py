@@ -36,6 +36,11 @@ class SteamStatsCall:
     EMBED_STAT_COLOR = 0x0099FF      
     EMBED_INPUT_COLOR = 0x89f336
 
+    barrier_string_arr = [
+                        "//--------------------Account-Overviews--------------------//",
+                        "//-----------------Game-By-Game-Comparison-----------------//",
+                        "//--------------------Most-Played-Games--------------------//"]
+
     OLDRIM_ID = 72850
     SKYRIM_SE_ID = 489830
 
@@ -75,6 +80,7 @@ class SteamStatsCall:
             # If user has selected game combination, combine flag will be true and this will run
             if self.combine_flag:
                 index_arr = []                                                                  # index_arr is initilized as a 2d array with the same size in  
+                to_be_removed = []
                 #                                                                               # each array as COMBO_GAME_ARR. It is filled with 0's in each slot
                 for outer_index in range(len(SteamStatsCall.COMBO_GAME_ARR)):                   #
                     index_arr.append([])                                                        #
@@ -89,6 +95,7 @@ class SteamStatsCall:
                     #                                                                                  # in COMBO_GAME_ARR. I.E. if oldrim is found, it's position  
                     if combo_flag:                                                                     # in the response will be saved in index_arr[0][0] becuase 
                         index_arr[combo_type][combo_game] = count                                      # that is where oldrim's appid is in COMBO_GAME_ARR
+                        if combo_game > 0: to_be_removed.append(count)
                     #                                                                                  #
                     count = count + 1                                                                  #
                
@@ -99,9 +106,8 @@ class SteamStatsCall:
                         #                                                                                                #
                     response["response"]["games"][index_arr[game_type][0]]["playtime_forever"] = total_playtime          #
 
-                for game_type in range(len(SteamStatsCall.COMBO_GAME_ARR)):              # Goes back through each game and deletes the extra (not primary) games.
-                    for game in range(1, len(SteamStatsCall.COMBO_GAME_ARR[game_type])): # Has to be done here after the other for loop becuase the index array is 
-                        response["response"]["games"].pop(index_arr[game_type][game])    # based on position so if some game are removed it will get messed up.
+                for i in range(len(to_be_removed)):
+                    response["response"]["games"].pop(to_be_removed[i] - i)
         
         # If an error is encountered while trying to combine games this error is printed to console, 
         # and the unedited (or partially edited depending on when the error occurs) version is returned
@@ -221,45 +227,48 @@ class SteamStatsCall:
                 if check == True: checkNum += 1                                     #
 #                                                                                   #
             if checkNum == len(account_appid_arrs): common_game_id.append(curr_id)  #
-
+        
         output_array = []   # Creates array that will be filled with GbGC output
         
-        rows, cols = (len(common_game_id) + 1), (len(self.in_arr) + 1)   # Sets rows to then number of games that the accounts have in common, plus a space for labels
+        cols, rows = (len(self.in_arr) + 1, len(common_game_id) + 1)     # Sets rows to then number of games that the accounts have in common, plus a space for labels
 #                                                                        # Sets cols to the number of accounts, plus a space for labels
 
-        for i in range(rows):                  # Fills the output_array with zeros in all the slots that will be used
-                col = []                       #
-                for j in range(cols):          #
-                    col.append(0)              #
-                output_array.append(col)       #
+        for i in range(cols):                  # Fills the output_array with zeros in all the slots that will be used
+                row = []                       #
+                for j in range(rows):          #
+                    row.append(0)              #
+                output_array.append(row)       #
 
+        
         output_array[0][0] = "Game"     # Top left slot filled with empty string 
 
-        for i in range(1, cols):                         # Fills 1st (top) row with account names
-            output_array[0][i] = self.in_arr[i - 1][1]   #
+
+        for col in range(1, cols):                         # Fills 1st (top) row with account names
+            output_array[col][0] = self.in_arr[col - 1][1]   #
 
 
-
+        
         for i in range(1, rows):                                                                                 # Repeats for all rows (i.e. the length of common_game_id). Starts at 1 becuase we already did the first row  
                 try:                                                                                             # above. Inserts name of game in first coloumn of row. Name inserstion in try-except structrue becuase of reasons
-                    output_array[i][0] = SteamStatsCall.game_dict[common_game_id[i - 1]]                         # explained on line 14. i - 1 is inputed into common_game_id beacuase we start at 1 to skip the top label row.
-#                                                                                                                #
+                    output_array[0][i] = SteamStatsCall.game_dict[common_game_id[i - 1]]                         # explained on line 14. i - 1 is inputed into common_game_id beacuase we start at 1 to skip the top label row.
+                    #                                                                                            #
                 except:                                                                                          # Multiversus is a common one to not be given by steam, if statement added to manually insert name
+                    #                                                                                            #
                     if common_game_id[i - 1] == 1818750:                                                         #
-                        output_array[i][0] = "Multiversus"                                                       #
+                        output_array[0][i] = "Multiversus"                                                       #
                     else:                                                                                        #
-                        output_array[i][0] = "AppID: {}".format(common_game_id[i - 1])                           # If appid is not found in game_dict, the id is added in the form "AppID : <appid>"
-#                                                                                                                #
-                self.compare_char_num = self.compare_char_num + len(output_array[i][0])                          #
-#                                                                                                                #                
+                        output_array[0][i] = "AppID: {}".format(common_game_id[i - 1])                           # If appid is not found in game_dict, the id is added in the form "AppID : <appid>"
+                #                                                                                                #
+                self.compare_char_num = self.compare_char_num + len(output_array[0][i])                          #
+                #                                                                                                #                
                 for acc in range(len(self.in_arr)):                                                              # For loop runs through remaining columns of array (i.e. the columns under each account name)
                     try:                                                                                         # inserts hour count that corresponds to the name of the game and the account.
-                        output_array[i][acc + 1] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60    #
+                        output_array[acc + 1][i] = (account_playtime_dicts[acc][common_game_id[i - 1]]) // 60    #
                     except:                                                                                      #
-                        output_array[i][acc + 1] = "N/A"                                                         #
+                        output_array[acc + 1][i] = "N/A"                                                         #
         
-
-
+        
+        
         return output_array
 
     # FIXME: Change to update existing most_played_arr instead of returning array (Better allign with OOP)
@@ -328,155 +337,67 @@ class SteamStatsCall:
 
         return return_arr
 
-    # FIXME: All fill functions could be replaced with 1 fill function that resues the same logic for all,   
-    #        will probably need to change the structure of some of the arrays to make them universal
-    # Creates embeds for all pages for the overview section, pulls data from overview_arr
-    def fillOverviewEmbedArr(self):
-        barrier_string = "//--------------------Account-Overviews--------------------//"
+    # Fills all embeds with stats stored in section_arr
+    def fillAllEmbedArr(self):
         
-        num_pages = 1
-        if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
-        
-        if len(self.in_arr) == 1:
-            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=self.footer_str)    
-            embedVar.add_field(name=barrier_string, value="", inline=False)
+        num_pages = 1                                               # Determines how many pages are needed based on how many accounts are being analyzed
+        if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1   #
 
-            # Creates lable coloumn field that should be on every page
-            for col in range(2):
-                col_string = ""
-                for row in range(1, len(self.overview_arr[0])):
-                    col_string = col_string + str(self.overview_arr[col][row])
-                    col_string = col_string + "\n"
-                embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
-
-            self.page_arr_over.append(embedVar)
-        else:
-            for pages in range(1, num_pages + 1):
-
-                embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=self.footer_str)    
-                embedVar.add_field(name=barrier_string, value="", inline=False)
-                
-                # Creates lable coloumn field that should be on every page
-                col_string = ""
-                for row in range(1, len(self.overview_arr[0])):
-                    col_string = col_string + str(self.overview_arr[0][row])
-                    col_string = col_string + "\n"
-                embedVar.add_field(name=self.overview_arr[0][0], value=col_string, inline=True)
-
-
-    
-                for col in range(pages, pages + 2):
-                    col_string = ""
-                    for row in range(1, len(self.overview_arr[0])):
-                        col_string = col_string + str(self.overview_arr[col][row])
-                        col_string = col_string + "\n"
-
-                    embedVar.add_field(name=self.overview_arr[col][0], value=col_string, inline=True)
-                
-                self.page_arr_over.append(embedVar)
-
-    # Creates embeds for all pages for the GbGC section, pulls data from compare_arr
-    def fillGameComparisonEmbeds(self):
-        barrier_string = "//---------------Game-By-Game-Comparison---------------//"
-
-
-        num_pages = 1
-        if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
-
-        if (len(self.in_arr) == 1):
-            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=self.footer_str)    
-            embedVar.add_field(name=barrier_string, value="", inline=False)  
-
-            for col in range(0, 2):
-                col_string = ""
-                for row in range(1, len(self.compare_arr)):
-                    col_string = col_string + str(self.compare_arr[row][col])
-                    col_string = col_string + "\n"
-                
-                embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
+        # Repeats for each section (Overview, GbGC, MPGL)
+        for section in range(len(self.section_arr)):  
             
-            self.page_arr_GbGC.append(embedVar)
+            # Array for storing all the pages for each section, each array gets appnded to pages_arr (Class var)
+            section_pages_arr = []
+            
+            # Run if only 1 account is being analyzed
+            if len(self.in_arr) == 1:
+                embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)  # Creates intitial embed var and sets barrier text, footer, and color
+                embedVar.set_footer(text=self.footer_str)    
+                embedVar.add_field(name=SteamStatsCall.barrier_string_arr[section], value="", inline=False)
 
-        else: 
-            for pages in range(1, num_pages + 1):
-                embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=self.footer_str)  
-                embedVar.add_field(name=barrier_string, value="", inline=False)
-
-                # Creates lable coloumn field that should be on every page
-                col_string = ""
-                for row in range(1, len(self.compare_arr)):
-                    col_string = col_string + str(self.compare_arr[row][0])
-                    col_string = col_string + "\n"
-                embedVar.add_field(name=self.compare_arr[0][0], value=col_string, inline=True)
-
-
-                for col in range(pages, pages + 2):
+                # Pulls data from the section_arr and adds each column as a seperate field. This is run 
+                # if and only if there is 1 account being analyzed, so we know how many colomns areneeded
+                for col in range(2):
                     col_string = ""
-                    for row in range (1, len(self.compare_arr)):
-                        col_string = col_string + str(self.compare_arr[row][col])
+                    for row in range(1, len(self.section_arr[section][0])):
+                        col_string = col_string + str(self.section_arr[section][col][row])
                         col_string = col_string + "\n"
-                    embedVar.add_field(name=self.compare_arr[0][col], value=col_string, inline=True)
+                    embedVar.add_field(name=self.section_arr[section][col][0], value=col_string, inline=True)
 
-                self.page_arr_GbGC.append(embedVar)
+                # Embed is added to section arr
+                section_pages_arr.append(embedVar) 
 
-    # Creates embeds for all pages for the most played games section, pulls data from most_played_arr
-    def fillMostPlayedGamesEmbeds(self):
-        barrier_string = "//------------------Most-Played-Games------------------//"
+            # Run if there is more than 1 account being analyzed
+            else:
+                for pages in range(1, num_pages + 1):
+                    embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
+                    embedVar.set_footer(text=self.footer_str)    
+                    embedVar.add_field(name=SteamStatsCall.barrier_string_arr[section], value="", inline=False)
 
-
-        num_pages = 1
-        if len(self.in_arr) > 1: num_pages = len(self.in_arr) - 1
-
-        if (len(self.in_arr) == 1):
-            embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-            embedVar.set_footer(text=self.footer_str)    
-            embedVar.add_field(name=barrier_string, value="", inline=False) 
-
-
-            for col in range(0, 2):
-                col_string = ""
-                for row in range(1, self.MPGL_NUM + 1):
-                    col_string = col_string + str(self.most_played_arr[col][row])
-                    col_string = col_string + "\n"
-                
-                embedVar.add_field(name=self.most_played_arr[col][0], value=col_string, inline=True)
-
-            self.page_arr_MPGL.append(embedVar)
-
-        else: 
-            for pages in range(1, num_pages + 1):
-                embedVar = embedVar = discord.Embed(title="", description="", color=SteamStatsCall.EMBED_STAT_COLOR)
-                embedVar.set_footer(text=self.footer_str)  
-                embedVar.add_field(name=barrier_string, value="", inline=False)
-
-
-                # Creates lable coloumn field that should be on every page
-                col_string = ""
-                for row in range(1, self.MPGL_NUM + 1):
-                    col_string = col_string + self.most_played_arr[0][row]
-                    col_string = col_string + "\n"
-                
-                embedVar.add_field(name= self.most_played_arr[0][0], value=col_string, inline=True)
-
-
-                for col in range(pages, pages + 2):
                     col_string = ""
-                    for row in range (1, self.MPGL_NUM + 1):
-                        col_string = col_string + self.most_played_arr[col][row]
+                    for row in range(1, len(self.section_arr[section][0])):
+                        col_string = col_string + str(self.section_arr[section][0][row])
                         col_string = col_string + "\n"
-                    embedVar.add_field(name= self.most_played_arr[col][0], value=col_string, inline=True)
+                    embedVar.add_field(name=self.section_arr[section][0][0], value=col_string, inline=True)
 
+                    for col in range(pages, pages + 2):
+                        col_string = ""
+                        for row in range(1, len(self.section_arr[section][0])):
+                            col_string = col_string + str(self.section_arr[section][col][row])
+                            col_string = col_string + "\n"
 
-                self.page_arr_MPGL.append(embedVar)
+                        embedVar.add_field(name=self.section_arr[section][col][0], value=col_string, inline=True)
+                
+                    section_pages_arr.append(embedVar)
+
+            self.pages_arr.append(section_pages_arr)
 
     # Sets the curr_pages array to the pages current pages based on the curr_page_num. Called on initilization and whenever 
     # an arrow reaction is addded to the discord message.
-    def updateCurrPage(self): 
-        self.curr_pages = [self.page_arr_over[self.curr_page_num], self.page_arr_GbGC[self.curr_page_num], self.page_arr_MPGL[self.curr_page_num]] 
+    def updateCurrPage(self):
+        self.curr_pages = []
+        for i in range(len(self.pages_arr)):
+            self.curr_pages.append(self.pages_arr[i][self.curr_page_num])
 
     #----------------------------------------------------------------------#
 
@@ -485,7 +406,7 @@ class SteamStatsCall:
    
     # Called on right arrow reaction, addes one to the over_curr_page_num if it is not already at the max, runs updateCurrPage
     def PageRight(self):
-        if self.curr_page_num < len(self.page_arr_over) - 1:
+        if self.curr_page_num < len(self.pages_arr[0]) - 1:
             self.curr_page_num = self.curr_page_num + 1
             self.updateCurrPage()
 
@@ -508,9 +429,7 @@ class SteamStatsCall:
 
         self.curr_page_num = 0 # Keeps track of current page number, common for all sections
 
-        self.page_arr_over = []  # Array that holds the differnt pages (embeds) for the overview section
-        self.page_arr_GbGC = []  # Array that holds the differnt pages (embeds) for the GbGC section
-        self.page_arr_MPGL = []  # Array that holds the differnt pages (embeds) for the Most Played Games List section
+        self.pages_arr = [] # 2D array that keeps all pages for all sections
 
         self.compare_char_num = 0   # Mostly for debuging currently, leaving in becuase it may be used for a future update that can create multiple 
                                     # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
@@ -523,13 +442,9 @@ class SteamStatsCall:
         self.compare_arr = self.RunCompareFetch()         # Makes API call to steam, finds common games, returns array with common games and hour counts to compare_arr
         self.most_played_arr = self.RunMostPlayedFetch()  # Makes API call to steam, gets list of most played games, returns array with most strings of most played games for each account
 
-        # FIXME These fill functions are very repetative and can be simplified into 1 fill function
-        #       that can be used for all 3 section. However to do that you will need to verify that 
-        #       each array (from the fetch functions) are oriented the same (rows / columns are the same)
-        #       and if they are not, it's gonna be a whole thing getting them sorted
-        self.fillOverviewEmbedArr()       # Creates all the pages (embeds) for the overview section, saves them in page_arr_over
-        self.fillGameComparisonEmbeds()   # Creates all the pages (embeds) for the GbGC section, saves them in page_arr_GbGC
-        self.fillMostPlayedGamesEmbeds()  # Creates all the pages (embeds) for the Most Played Games section, saves them in page_arr_MPGL
+        self.section_arr = [self.overview_arr, self.compare_arr, self.most_played_arr]  # Puts all info from the fetch functions into 1 array for processing
+
+        self.fillAllEmbedArr() # Takes infor from section_arr and puts it into several different embeds split across as many pages as needed
 
         self.updateCurrPage()             # Calls updateCurrPage to fill curr_pages with the initial pages for all sections
 
