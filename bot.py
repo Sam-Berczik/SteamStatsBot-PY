@@ -33,16 +33,34 @@ intents = discord.Intents.default()
 intents.message_content = True
 client = discord.Client(intents=intents)
 
-call_arr = []
 
-EMBED_STAT_COLOR = 0x0099FF
-EMBED_INPUT_COLOR = 0x89f336
+with open("config.json", encoding="utf8") as config_file:
+    config_data = json.load(config_file)   
 
-#---------------------------#
-DEBUG = True
-DEBUG_NUM_MOST_PLAYED = 10  
-DEBUG_GAME_COMBO = True
-#---------------------------#
+config_file.close()
+ 
+for config_item in config_data["config"]:
+    if config_item["name"] == "BOT_TOKEN":
+        BOT_TOKEN = config_item["value"]
+
+    if config_item["name"] == "EMBED_STAT_COLOR":
+        EMBED_STAT_COLOR = int(config_item["value"], 16)
+        
+    if config_item["name"] == "EMBED_INPUT_COLOR":
+        EMBED_INPUT_COLOR = int(config_item["value"], 16)
+
+    if config_item["name"] == "DEBUG":
+        DEBUG = config_item["value"]
+
+    if config_item["name"] == "DEBUG_NUM_MOST_PLAYED":
+        DEBUG_NUM_MOST_PLAYED = int(config_item["value"])
+
+    if config_item["name"] == "DEBUG_GAME_COMBO":
+        DEBUG_GAME_COMBO = config_item["value"]
+
+
+
+call_arr = []       # Array that holds all the current calls of SteamStatsCall classes
 
 # Acquires user choice for number of most played games and game combination
 async def getUserInput(user_msg):
