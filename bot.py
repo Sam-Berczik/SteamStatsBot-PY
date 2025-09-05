@@ -9,12 +9,14 @@ CHANNEL_ID = 1230976971996008478
     X Add user input for combining like games in MPGL (EX: combine oldrim and skyrim SE into 1 list entry)
         X Basic Functionality
         X Delete game slot instead of filling with zero's
-    - Fix missing game names issue
+    X Fix missing game names issue
         X Try using pre-downloaded json -> Succesfully used file, still missing names
-        - Make seperate code that updates game_list json
-            - Makes multiple calls and updates file with games missing from previous calls 
+        X Make seperate code that updates game_list json
+            X Makes multiple calls and updates file with games missing from previous calls 
     - Add spill over mechanic for all(?) sections
-    - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW
+    - FIGURE OUT USER SEARCH ITS PROBABLY POSSIBLE SOMEHOW -> Well, it is possible and it actually is and has been working, I just didn't realize it becuase it sucks. Steam display names don't have to be unique, so
+'                                                             searching by the name that a person would recognize doesn't really work. User search will probably need some sort of user input, were the script attempts
+'                                                             to search for the account, then shows the user a list of possible matches and lets them select. That seems hard and my friends don't use this stupid thing anyway
 
 '''
 
