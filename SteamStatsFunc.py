@@ -1,19 +1,8 @@
 import requests
 from pprint import pprint
 
+
 API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
-
-# Makes an API call to get a list of all games on Steam
-game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
-game_list_Response = requests.get(game_list_Url)
-game_list_Data = game_list_Response.json()
-
-# Creates a dictionary that maps appids to game names
-game_dict = {}
-for game_list_Game in game_list_Data["applist"]["apps"]:
-    game_dict[game_list_Game["appid"]] = game_list_Game["name"]
-
-
 
 
 SAM_ID     = 76561198213586256 

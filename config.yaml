@@ -1,0 +1,18 @@
+# Configuration file for the Discord bot
+
+# API Tokens and Keys
+# Replace the placeholder values with your actual tokens and keys
+DISCORD_BOT_TOKEN: "MTQxMzY1MzMxMTc2NDI5OTkyOA.GZIilm.-pnL5ll4D-QMDnMCW51J-CKkUb76sVTUvMnsdg"
+STEAM_API_KEY: "E4DF51A9737CE85C74D8C836B3114BD4"
+
+# Color settings for embeds
+EMBED_STAT_COLOR: "0x0099FF"
+EMBED_INPUT_COLOR: "0x89f336"
+
+# Debug settings
+DEBUG: true
+DEBUG_NUM_MOST_PLAYED: 5
+DEBUG_GAME_COMBO: true
+
+# Game combination settings
+COMBO_GAME_ARR: {}

@@ -1,5 +1,4 @@
 
-BOT_TOKEN = "MTIzMDk3NTU4OTk4OTYxNzcxNQ.GK7x7P.gUtM9JXFVSefwWML-_y1lBI1XzC-Hxnuwl1tyE"
 CHANNEL_ID = 1230976971996008478
 
 ''' To-Do List:
@@ -25,6 +24,7 @@ CHANNEL_ID = 1230976971996008478
 import discord
 import asyncio
 import time
+import yaml
 from pprint import pprint
 
 from SteamStatsFunc import *
@@ -34,16 +34,23 @@ intents = discord.Intents.default()
 intents.message_content = True
 client = discord.Client(intents=intents)
 
-call_arr = []
 
-EMBED_STAT_COLOR = 0x0099FF
-EMBED_INPUT_COLOR = 0x89f336
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)   
 
-#---------------------------#
-DEBUG = True
-DEBUG_NUM_MOST_PLAYED = 10  
-DEBUG_GAME_COMBO = True
-#---------------------------#
+
+BOT_TOKEN = config_data.get('DISCORD_BOT_TOKEN')
+STEAM_API_KEY = config_data.get('STEAM_API_KEY')
+
+EMBED_STAT_COLOR = int(config_data.get('EMBED_STAT_COLOR'), 16)
+EMBED_INPUT_COLOR = int(config_data.get('EMBED_INPUT_COLOR'), 16)
+
+DEBUG = config_data.get('DEBUG')
+DEBUG_NUM_MOST_PLAYED = config_data.get('DEBUG_NUM_MOST_PLAYED')
+DEBUG_GAME_COMBO = config_data.get('DEBUG_GAME_COMBO')
+
+
+call_arr = []       # Array that holds all the current calls of SteamStatsCall classes
 
 # Acquires user choice for number of most played games and game combination
 async def getUserInput(user_msg):
@@ -195,16 +202,23 @@ async def on_message(message):
 
             
             try:
-                temp_call = SteamStatsCall(input_arr, num_games, combine_games)     # creates SteamStatsCall class with the name & id array from decodeNames 
 
+                temp_call = SteamStatsCall(input_arr, num_games, combine_games, DEBUG)     # creates SteamStatsCall class with the name & id array from decodeNames 
+#                                                                                   # function, and the user input for number of most played games and combining like games
                 call_arr.append(temp_call)                                    # adds the new class to the call_arr array
 
                 await msg.edit(embeds = call_arr[-1].curr_pages)              # Sends the current page (should be first page) of embeds
-                
+
                 await msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
                 await msg.add_reaction('➡️')
-            except:
-                await message.channel.send(content = "Error generating stats or filling embeds")
+
+            except RuntimeError as e:
+                if DEBUG: print("RuntimeError while generating stats:", e)
+                await message.channel.send(content = f"Steam API error: {e}")
+
+            except Exception as e:
+                if DEBUG: print("Error generating stats or filling embeds:", e)
+                await message.channel.send(content = f"Error generating stats or filling embeds: {e}")
             
 
 
