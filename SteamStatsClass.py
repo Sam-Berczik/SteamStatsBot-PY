@@ -1,12 +1,17 @@
+from multiprocessing.util import DEBUG
 import requests
 import discord
 import json
+import yaml
 from pprint import pprint
+
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)   
 
 
 class SteamStatsCall:
     #-----------------------------STATIC-----------------------------------#
-    API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
+    API_KEY = config_data.get('STEAM_API_KEY')
 
     with open("game_list.json", encoding="utf8") as game_list_file:       # For some reason, when sending api requests to steam to get a list of all games, 
         game_list_Data = json.load(game_list_file)                        # the list steam returns will often not have all the  game in it. This has been  
@@ -20,8 +25,8 @@ class SteamStatsCall:
 
     next_footer_id = 0
 
-    EMBED_STAT_COLOR = 0x0099FF      
-    EMBED_INPUT_COLOR = 0x89f336
+    EMBED_STAT_COLOR = int(config_data.get('EMBED_STAT_COLOR'), 16)    
+    EMBED_INPUT_COLOR = int(config_data.get('EMBED_INPUT_COLOR'), 16)
 
     barrier_string_arr = [
                         "//--------------------Account-Overviews--------------------//",
@@ -60,8 +65,12 @@ class SteamStatsCall:
     # Function that returns .json with data returned from a call to steam's api. Used in the all fetch functions
     def GetAccountData(self, USER_STEAM_ID):
         url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={SteamStatsCall.API_KEY}&steamid={USER_STEAM_ID}&format=json"
-        response = requests.get(url)
-        response = response.json()
+        try:
+            resp = requests.get(url, timeout=10)
+            resp.raise_for_status()
+            response = resp.json()
+        except Exception as e:
+            raise RuntimeError(f"Failed to fetch account data for {USER_STEAM_ID}, Response: {resp.text}") from e
 
         try:
             # If user has selected game combination, combine flag will be true and this will run
@@ -150,7 +159,6 @@ class SteamStatsCall:
 #                                                                                                                      # on the SideLabelList variable in the RunOverviewFetch function
         return return_list
 
-    # FIXME: Change to update existing overview_arr instead of returning array (Better allign with OOP)
     # Runs all the neccesary logic to calculate the overview data, returns 2d array with formated data
     def RunOverviewFetch(self):
 
@@ -166,13 +174,11 @@ class SteamStatsCall:
     
         return dataListArr
 
-    # FIXME: Change to update existing compare_arr instead of returning array (Better allign with OOP)
     # Runs all the neccesary logic to calculate the comparison data, returns 2d array with formated data
     def RunCompareFetch(self):
         json_arr = []                             
         for i in range(len(self.in_arr)):                            # Gets .json data for each account in the in_arr
             json_arr.append(self.GetAccountData(self.in_arr[i][0]))  # Adds each .json into the json_arr array
-
 
 
         common_game_id = []             # Will hold list of appids corresponding to games that all the accounts have.
@@ -404,10 +410,12 @@ class SteamStatsCall:
             self.updateCurrPage()
     
     # Initilization function, does a lot
-    def __init__(self, in_arr = list, MPGL_NUM = int, combine_flag = bool):
+    def __init__(self, in_arr = list, MPGL_NUM = int, combine_flag = bool, DEBUG = False):
         self.in_arr = in_arr                             # Saves in_arr (has acc names & ids) as its own variable
         self.MPGL_NUM = MPGL_NUM                         # Saves MPGL_NUM (how many games in the Most played section) as its own variable
         self.combine_flag = combine_flag                 # Saves combine_flag (wether or not to combine like games) as its own variable
+
+        self.DEBUG = DEBUG
 
         self.footer_id = SteamStatsCall.next_footer_id   # Saves it's footer_id from the class var next_footer_id
         SteamStatsCall.next_footer_id += 1               # Adds one to the class var next_footer_id
@@ -422,7 +430,7 @@ class SteamStatsCall:
                                     # spill-over embeds for the GbGC section if it detects it going over the char limit for fields
 
         self.curr_pages = []  # Holds the embeds for the current pages
-        
+
         # FIXME If you wanna be pedantic, this violates object oriented programming, could fix to have the RunOverviewFetch and
         #       RunCompareFetch update the extisting overview_arr and compare_arr instead of returning an array to them.
         self.overview_arr = self.RunOverviewFetch()       # Makes API call to steam, calculates stats, and returns data to overview_arr
