@@ -42,10 +42,8 @@ class SteamStatsCall:
     # Array contains arrays of games that will be combined when user enables game combination
     # First game in each array is the 'primary'. The playtime of the rest will be added to the first
     # To add more games to combine all you need to do is add more arrays inside COMBO_GAME_ARR
-    COMBO_GAME_ARR =    [
-                        [OLDRIM_ID, SKYRIM_SE_ID],
-                        [TERRARIA_ID, TMODLOADER_ID]
-                        ]
+    COMBO_GAME_ARR = config_data.get('COMBO_GAME_ARR')
+
 
     #----------------------------------------------------------------------#
 
@@ -107,8 +105,8 @@ class SteamStatsCall:
         
         # If an error is encountered while trying to combine games this error is printed to console, 
         # and the unedited (or partially edited depending on when the error occurs) version is returned
-        except:
-                print("Error in game combo")
+        except Exception as e:
+                raise RuntimeError(f"Failed to combine games for {USER_STEAM_ID}, Response: {response}") from e
 
 
         return response

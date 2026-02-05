@@ -5,14 +5,37 @@
 DISCORD_BOT_TOKEN: "MTQxMzY1MzMxMTc2NDI5OTkyOA.GZIilm.-pnL5ll4D-QMDnMCW51J-CKkUb76sVTUvMnsdg"
 STEAM_API_KEY: "E4DF51A9737CE85C74D8C836B3114BD4"
 
+
 # Color settings for embeds
 EMBED_STAT_COLOR: "0x0099FF"
 EMBED_INPUT_COLOR: "0x89f336"
 
+
 # Debug settings
 DEBUG: true
-DEBUG_NUM_MOST_PLAYED: 5
+DEBUG_NUM_MOST_PLAYED: 10
 DEBUG_GAME_COMBO: true
 
+
 # Game combination settings
-COMBO_GAME_ARR: {}
+# Array of games that will be combined if game combo is enabled upon command call
+# Each game is represented by its Steam App ID, the first ID is the game that will be displayed
+# and the others are the games that will be added to it.
+
+# Frormat for reference:
+# COMBO_GAME_ARR: [
+#                 [GAME_ID_1_GROUP_1(Displayed), GAME_ID_2_GROUP_1, GAME_ID_3_GROUP_1, ... ],
+#                 [GAME_ID_1_GROUP_2(Displayed), GAME_ID_2_GROUP_2, GAME_ID_3_GROUP_2, ... ]
+#                 [GAME_ID_1_GROUP_3(Displayed), GAME_ID_2_GROUP_3, ... ]
+#                 ]
+
+# Game IDs for reference:
+# OLDRIM_ID: 72850
+# SKYRIM_SE_ID: 489830
+# TERRARIA_ID: 105600
+# TMODLOADER_ID: 1281930 
+
+COMBO_GAME_ARR: [
+                [72850, 489830],
+                [105600, 1281930]
+                ]

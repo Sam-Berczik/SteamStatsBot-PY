@@ -40,9 +40,7 @@ with open("config.yaml", encoding="utf8") as config_file:
 
 
 BOT_TOKEN = config_data.get('DISCORD_BOT_TOKEN')
-STEAM_API_KEY = config_data.get('STEAM_API_KEY')
 
-EMBED_STAT_COLOR = int(config_data.get('EMBED_STAT_COLOR'), 16)
 EMBED_INPUT_COLOR = int(config_data.get('EMBED_INPUT_COLOR'), 16)
 
 DEBUG = config_data.get('DEBUG')
@@ -203,10 +201,10 @@ async def on_message(message):
             
             try:
 
-                temp_call = SteamStatsCall(input_arr, num_games, combine_games, DEBUG)     # creates SteamStatsCall class with the name & id array from decodeNames 
-#                                                                                   # function, and the user input for number of most played games and combining like games
-                call_arr.append(temp_call)                                    # adds the new class to the call_arr array
-
+                temp_call = SteamStatsCall(input_arr, num_games, combine_games, DEBUG)  # creates SteamStatsCall class with the name & id array from decodeNames 
+#                                                                                       # function, and the user input for number of most played games and combining like games
+                call_arr.append(temp_call)                                              # adds the new class to the call_arr array
+ 
                 await msg.edit(embeds = call_arr[-1].curr_pages)              # Sends the current page (should be first page) of embeds
 
                 await msg.add_reaction('⬅️')      # Adds arrow reactions to the message for page switching    
@@ -217,7 +215,7 @@ async def on_message(message):
                 await message.channel.send(content = f"Steam API error: {e}")
 
             except Exception as e:
-                if DEBUG: print("Error generating stats or filling embeds:", e)
+                if DEBUG: print("Error generating stats or filling embeds: ", e)
                 await message.channel.send(content = f"Error generating stats or filling embeds: {e}")
             
 

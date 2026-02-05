@@ -1,9 +1,11 @@
 import requests
+import yaml
 from pprint import pprint
 
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)  
 
-API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
-
+API_KEY = config_data.get('STEAM_API_KEY')
 
 SAM_ID     = 76561198213586256 
 BRAYDEN_ID = 76561198839100549
