@@ -1,4 +1,3 @@
-from multiprocessing.util import DEBUG
 import requests
 import discord
 import json
@@ -32,12 +31,6 @@ class SteamStatsCall:
                         "//--------------------Account-Overviews--------------------//",
                         "//-----------------Game-By-Game-Comparison-----------------//",
                         "//--------------------Most-Played-Games--------------------//"]
-
-    OLDRIM_ID = 72850
-    SKYRIM_SE_ID = 489830
-
-    TERRARIA_ID = 105600
-    TMODLOADER_ID = 1281930
 
     # Array contains arrays of games that will be combined when user enables game combination
     # First game in each array is the 'primary'. The playtime of the rest will be added to the first
