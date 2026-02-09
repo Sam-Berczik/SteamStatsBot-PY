@@ -2,8 +2,8 @@
 
 # API Tokens and Keys
 # Replace the placeholder values with your actual tokens and keys
-DISCORD_BOT_TOKEN: "MTQxMzY1MzMxMTc2NDI5OTkyOA.GZIilm.-pnL5ll4D-QMDnMCW51J-CKkUb76sVTUvMnsdg"
-STEAM_API_KEY: "E4DF51A9737CE85C74D8C836B3114BD4"
+DISCORD_BOT_TOKEN: "<PlaceHolder>"
+STEAM_API_KEY: "<PlaceHolder>"
 
 
 # Color settings for embeds
@@ -30,10 +30,10 @@ DEBUG_GAME_COMBO: true
 #                 ]
 
 # Game IDs for reference:
-# OLDRIM_ID: 72850
-# SKYRIM_SE_ID: 489830
-# TERRARIA_ID: 105600
-# TMODLOADER_ID: 1281930 
+# Original Skyrim: 72850
+# Skyrim Special Edition: 489830
+# Terraria: 105600
+# TModLoader: 1281930 
 
 COMBO_GAME_ARR: [
                 [72850, 489830],

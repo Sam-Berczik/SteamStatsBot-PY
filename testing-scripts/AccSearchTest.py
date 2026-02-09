@@ -1,8 +1,12 @@
 import requests
 from pprint import pprint
+import yaml
 import json
 
-API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)   
+
+API_KEY = config_data.get("STEAM_API_KEY")
 
 NAME = "thecaitycat811"
 

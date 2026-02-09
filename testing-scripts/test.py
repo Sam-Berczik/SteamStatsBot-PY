@@ -1,6 +1,7 @@
 import requests
 import pprint
 import json
+import yaml
 
 OLDRIM_ID = 72850
 SKYRIM_SE_ID = 489830
@@ -13,6 +14,12 @@ COMBO_GAME_ARR =    [
                     [TERRARIA_ID, TMODLOADER_ID]
                     ]
 
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)   
+
+API_KEY = config_data.get("STEAM_API_KEY")
+
+
 
 def CheckComboGame(in_appid):
         for outer_index in range(len(COMBO_GAME_ARR)):
@@ -23,7 +30,6 @@ def CheckComboGame(in_appid):
         return False, 0, 0     
 
 
-API_KEY = "5C6686690CC58E07A31D430F77DF2BCA"
 USER_STEAM_ID = 76561198213586256
 
 url = f"http://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={API_KEY}&steamid={USER_STEAM_ID}&format=json"
