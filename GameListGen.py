@@ -1,24 +1,20 @@
 import requests
-import pprint
+import yaml
 import json
 
 
-game_list_Url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
-game_list_Response_0 = requests.get(game_list_Url)
-game_list_Data_0 = game_list_Response_0.json()
-
-game_list_Response_1 = requests.get(game_list_Url)
-game_list_Data_1 = game_list_Response_1.json()
+with open("config.yaml", encoding="utf8") as config_file:
+    config_data = yaml.safe_load(config_file)   
 
 
+API_KEY = config_data.get('STEAM_API_KEY')
 
-for game_0 in game_list_Data_0["applist"]["apps"]:
-    test_id = game_0["appid"]
-    found = False
-    for game_1 in game_list_Data_1["applist"]["apps"]:
-        if test_id == game_1["appid"]:
-            found = True
-    
-    if not found:
-        print(f"appid {test_id} not found in second call")
+
+game_list_Url = f"https://api.steampowered.com/IStoreService/GetAppList/v2/?key={API_KEY}"
+game_list_Response = requests.get(game_list_Url)
+game_list_Data = game_list_Response.json()
+
+
+with open('game_list.json', 'w', encoding='utf-8') as f:
+    json.dump(game_list_Data, f, ensure_ascii=False, indent=4)
 

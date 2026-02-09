@@ -1,4 +1,3 @@
-from multiprocessing.util import DEBUG
 import requests
 import discord
 import json
@@ -14,9 +13,9 @@ class SteamStatsCall:
     API_KEY = config_data.get('STEAM_API_KEY')
 
     with open("game_list.json", encoding="utf8") as game_list_file:       # For some reason, when sending api requests to steam to get a list of all games, 
-        game_list_Data = json.load(game_list_file)                        # the list steam returns will often not have all the  game in it. This has been  
-#                                                                         # fixed by instead of making seperat call to steam each time the program is run, 
-    # Creates a dictionary that maps appids to game names                 # I used GameListGen.py to makemany calls to steam, then compile together the 
+        game_list_Data = json.load(game_list_file)                        # the list steam returns will often not have all the games in it. This has been  
+#                                                                         # fixed by instead of making new calls to steam each time the program is run, 
+    # Creates a dictionary that maps appids to game names                 # I used GameListGen.py to make many calls to steam, then compile together the 
     game_dict = {}                                                        # responses. Repeating this enough created a complete list of games, stored in 
     for game_list_Game in game_list_Data["applist"]["apps"]:              # game_list.json which is then read into the program and turned into a dictionary 
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]       # for use.
@@ -33,19 +32,11 @@ class SteamStatsCall:
                         "//-----------------Game-By-Game-Comparison-----------------//",
                         "//--------------------Most-Played-Games--------------------//"]
 
-    OLDRIM_ID = 72850
-    SKYRIM_SE_ID = 489830
-
-    TERRARIA_ID = 105600
-    TMODLOADER_ID = 1281930
-
     # Array contains arrays of games that will be combined when user enables game combination
     # First game in each array is the 'primary'. The playtime of the rest will be added to the first
     # To add more games to combine all you need to do is add more arrays inside COMBO_GAME_ARR
-    COMBO_GAME_ARR =    [
-                        [OLDRIM_ID, SKYRIM_SE_ID],
-                        [TERRARIA_ID, TMODLOADER_ID]
-                        ]
+    COMBO_GAME_ARR = config_data.get('COMBO_GAME_ARR')
+
 
     #----------------------------------------------------------------------#
 
@@ -107,8 +98,8 @@ class SteamStatsCall:
         
         # If an error is encountered while trying to combine games this error is printed to console, 
         # and the unedited (or partially edited depending on when the error occurs) version is returned
-        except:
-                print("Error in game combo")
+        except Exception as e:
+                raise RuntimeError(f"Failed to combine games for {USER_STEAM_ID}, Response: {response}") from e
 
 
         return response
