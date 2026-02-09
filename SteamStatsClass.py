@@ -13,9 +13,9 @@ class SteamStatsCall:
     API_KEY = config_data.get('STEAM_API_KEY')
 
     with open("game_list.json", encoding="utf8") as game_list_file:       # For some reason, when sending api requests to steam to get a list of all games, 
-        game_list_Data = json.load(game_list_file)                        # the list steam returns will often not have all the  game in it. This has been  
-#                                                                         # fixed by instead of making seperat call to steam each time the program is run, 
-    # Creates a dictionary that maps appids to game names                 # I used GameListGen.py to makemany calls to steam, then compile together the 
+        game_list_Data = json.load(game_list_file)                        # the list steam returns will often not have all the games in it. This has been  
+#                                                                         # fixed by instead of making new calls to steam each time the program is run, 
+    # Creates a dictionary that maps appids to game names                 # I used GameListGen.py to make many calls to steam, then compile together the 
     game_dict = {}                                                        # responses. Repeating this enough created a complete list of games, stored in 
     for game_list_Game in game_list_Data["applist"]["apps"]:              # game_list.json which is then read into the program and turned into a dictionary 
         game_dict[game_list_Game["appid"]] = game_list_Game["name"]       # for use.
