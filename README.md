@@ -13,18 +13,21 @@ The pages are fliped by clicking on left and right arrow reations that the bot a
 Shows general stats about the account, such as total hours played and most played game. This section is individual to each account.
 
 **Example:**
+
 ![](/Example%20Photos/AccountOverviewExample.png)
 
 ### Game By Game Comparison:
 This section shows a comparison of how may hours by each account has played every game that they all own.
 
 **Example:**
+
 ![](/Example%20Photos/GbGC_Example.png)
 
 ### Most Played Games
 This section lists the most played games of each account. During a call the bot will ask how many games to list in this section (can only be 1 - 10).
 
 **Example:**
+
 ![](/Example%20Photos/MPG_Example.png)
 
 
@@ -44,10 +47,13 @@ When you make a call to the bot the first thing that will come up is the user in
 'Like' games are intended to be games that have multiple versions of what is essentially the same game, such as origninal Skyrim and Skyrim Special Edition. The list of games that get combined when combine like games is enabled can be configured in the config.yaml file.
 
 **Most Played Games Example:**
+
 ![](/Example%20Photos/User_Input_Message_MPGM.png)
 
 **Most Played Games Example:**
+
 ![](/Example%20Photos/User_Input_Message_Combinepng.png)
+
 
 
 
